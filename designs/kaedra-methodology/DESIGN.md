@@ -25,7 +25,7 @@ Editorial breathing room around the model; compact metadata. One hero, one roste
 
 ## motionGrammar
 
-Short deliberate transitions, pose and expression change carries motion. Reduced motion disables nonessential animation. Never animate identity away from canonical face.
+Short deliberate transitions, pose and expression change carries motion. CSS first, React View Transitions for roster to profile morph, lazy Motion for filter reflow, GSAP only for pinned hero story, no React Spring duplicate, no R3F on roster. Transform and opacity only, LCP never animated in, stagger capped under 300ms. Reduced motion disables morph, parallax, stagger and scrub. Never animate identity away from canonical face.
 
 ## interactionPhysics
 

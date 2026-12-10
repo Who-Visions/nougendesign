@@ -24,7 +24,7 @@
     }
   ],
   "schemaVersion": "od-design-system-project/v1",
-  "sourceDigest": "5c341e44b50e983cdde21d913225257b63f37a0d09bed8c77bd32e1b91c824ff",
+  "sourceDigest": "25e8ce78b79cab8bf8d0c2f7ef9bfaad4fa207acd21ff33706f90b8df98880b8",
   "surfaces": {
     "ground": "--bg",
     "ink": "--text"
