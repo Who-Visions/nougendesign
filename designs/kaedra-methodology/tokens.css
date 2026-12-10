@@ -1,0 +1,88 @@
+:root {
+  --accent: #d2a63c;
+  --accent-2: #eecd5c;
+  --accent-green: #22c55e;
+  --accent-purple: #8b5cf6;
+  --accent-rgb: 232, 184, 109;
+  --bg: #0f0e0c;
+  --bg-gradient: var(--bg);
+  --cluster-gap: 1.25rem;
+  --control-ink: #141414;
+  --cream: #f3f3e6;
+  --danger: #ffb4ab;
+  --deep-black: #0f0e0c;
+  --fleet-card-min: 23rem;
+  --focus: #eecd5c;
+  --font-display: Marcellus, serif;
+  --font-main: Raleway, sans-serif;
+  --font-mono: Consolas, monospace;
+  --gold-dark: #bb8525;
+  --gold-light: #eecd5c;
+  --gold-medium: #d2a63c;
+  --line: #777777;
+  --line-body: 1.65;
+  --line-glow: #777777;
+  --motion-ease: ease-out;
+  --motion-fast: 120ms;
+  --muted: #cbbfa5;
+  --panel: #1d1912;
+  --panel-2: #282219;
+  --panel-hover: #332b1e;
+  --panel-solid: #1d1912;
+  --radius-lg: 16px;
+  --radius-md: 8px;
+  --radius-sm: 4px;
+  --reading-measure: 65ch;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --status-conflict-bg: rgba(255, 180, 171, 0.12);
+  --status-conflict-border: #ffb4ab;
+  --status-conflict-text: #ffb4ab;
+  --status-offline-bg: rgba(189, 184, 173, 0.10);
+  --status-offline-border: #777777;
+  --status-offline-text: #bdb8ad;
+  --status-pending-bg: rgba(232, 184, 109, 0.12);
+  --status-pending-border: #e8b86d;
+  --status-pending-text: #e8b86d;
+  --status-sim-bg: rgba(189, 184, 173, 0.10);
+  --status-sim-border: #777777;
+  --status-sim-text: #bdb8ad;
+  --status-verified-bg: rgba(169, 199, 155, 0.12);
+  --status-verified-border: #a9c79b;
+  --status-verified-text: #a9c79b;
+  --target-min: 1.5rem;
+  --target-touch: 2.75rem;
+  --text: #f3f3e6;
+  --type-body: 1rem;
+  --type-meta: 0.8125rem;
+  --warn: #e8b86d;
+  --workbench-width: 87.5rem;
+}
+:root[data-theme="dark"] {
+
+}
+:root[data-theme="light"] {
+  --accent: #8a5f14;
+  --accent-2: #8a5f14;
+  --bg: #ffffff;
+  --control-ink: #ffffff;
+  --focus: #8a5f14;
+  --muted: #5c5240;
+  --panel: #f3f3e6;
+  --panel-2: #ffffff;
+  --panel-hover: #eee6d2;
+  --panel-solid: #f3f3e6;
+  --text: #1d1912;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

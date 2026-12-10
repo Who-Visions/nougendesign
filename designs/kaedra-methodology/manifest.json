@@ -1,0 +1,37 @@
+{
+  "description": "Kaedra design methodology: identity-locked virtual model presence, premium editorial surfaces, measured gates over vibes.",
+  "dialect": "nougendesigns/v0",
+  "entry": {
+    "prose": "DESIGN.md",
+    "tokens": "tokens.css"
+  },
+  "name": "kaedra-methodology",
+  "provenance": [
+    {
+      "kind": "observed",
+      "note": "Gold/cream/black tokens, radius, Raleway/Marcellus; second luxury gold #D4AF37 conflicts, flagged.",
+      "source": "Who-Visions/whosite src/app/globals.css + tailwind.config.js (branch 2026-12-09-beyond3000-models-rust-face-center)"
+    },
+    {
+      "kind": "observed",
+      "note": "3 models vs 420+ claim, broken filters, unreadable active pills, 3840px cards, empty photography void.",
+      "source": "whovisions.com/models screenshots 2026-12-09"
+    },
+    {
+      "kind": "invented",
+      "note": "Shard purple and circuitry green hex are implementation choices; canon is color roles, deep U, 39-27-42, identity lock, flaw seed guard.",
+      "source": "Kaedra canon, Dave Dec 8-9 2026"
+    }
+  ],
+  "schemaVersion": "od-design-system-project/v1",
+  "sourceDigest": "5c341e44b50e983cdde21d913225257b63f37a0d09bed8c77bd32e1b91c824ff",
+  "surfaces": {
+    "ground": "--bg",
+    "ink": "--text"
+  },
+  "themes": [
+    "dark",
+    "light"
+  ],
+  "version": "0.1.0"
+}

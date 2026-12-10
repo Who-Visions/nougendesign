@@ -1,0 +1,18 @@
+[
+  {
+    "change": "Portrait 3/4, face first, gold category, gate and flaw tag visible, semantic link.",
+    "selector": ".model-card"
+  },
+  {
+    "change": "Gold ground, black text, readable in both themes.",
+    "selector": ".category-pill[aria-pressed=true]"
+  },
+  {
+    "change": "Box-sizing border-box, never overflows filter panel.",
+    "selector": ".talent-search"
+  },
+  {
+    "change": "Visible gold keyboard outline.",
+    "selector": ":focus-visible"
+  }
+]
