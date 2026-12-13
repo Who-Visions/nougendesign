@@ -34,7 +34,7 @@
     "--accent-cream": "#ffe7de",
     "--accent-bark": "#562135",
     "--control-ink": "#210d15",
-    "--danger": "#e55039",
+    "--danger": "#ff6b3d",
     "--warn": "#f6b93b",
     "--focus": "#fcd1d7",
     "--radius-sm": "6px",

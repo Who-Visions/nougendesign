@@ -29,3 +29,17 @@ def test_nd_audit_all_discovers_design_packages():
     assert summary["total"] >= 5
     snap = [p for p in summary["packages"] if p["package"] == "nougen-snap"]
     assert len(snap) == 1 and snap[0]["passed"] is True
+
+
+def test_nd_harvest_nextjs_tokens_extracts_css(tmp_path: Path):
+    app = tmp_path / "demo-next"
+    (app / "src" / "app").mkdir(parents=True)
+    (app / "next.config.mjs").write_text("export default {};\n", encoding="utf-8")
+    (app / "src" / "app" / "globals.css").write_text(
+        ":root { color: #f2b84b; background: #0d0d0f; padding: 16px; border-radius: 8px; }\n",
+        encoding="utf-8",
+    )
+    rep = nd.harvest_nextjs_tokens(tmp_path, max_depth=2)
+    assert rep["apps_found"] == 1
+    assert rep["apps"][0]["app"] == "demo-next"
+    assert rep["apps"][0]["colorCount"] == 2

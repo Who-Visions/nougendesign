@@ -1,0 +1,19 @@
+{
+  "root": "C:\\Users\\super\\Watchtower",
+  "apps_found": 1,
+  "apps": [
+    {
+      "app": "Watchtower",
+      "path": "C:\\Users\\super\\Watchtower",
+      "cssFiles": [],
+      "colorCount": 0,
+      "tokens": {
+        "colors": {},
+        "spaces": {},
+        "radii": {},
+        "fonts": {}
+      },
+      "truncated": false
+    }
+  ]
+}

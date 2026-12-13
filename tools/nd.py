@@ -20,8 +20,57 @@ REPO_ROOT = TOOLS_DIR.parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
+import design_dna as dna  # noqa: E402
 import nougendesign_gate as gate  # noqa: E402
 import nougendesign_studio as studio  # noqa: E402
+
+
+SKIP_DIRS = {"node_modules", ".next", ".git", ".venv", "venv", "dist", "build", "out"}
+
+
+def harvest_nextjs_tokens(watchtower_root: Path, max_depth: int = 3) -> dict:
+    """Recursively discover Next.js apps under watchtower_root and extract ordinal CSS tokens."""
+    apps: list[dict] = []
+    root = Path(watchtower_root)
+    if not root.exists():
+        return {"root": str(root), "apps_found": 0, "apps": []}
+
+    def _walk(d: Path, depth: int) -> None:
+        if depth > max_depth:
+            return
+        try:
+            entries = list(d.iterdir())
+        except OSError:
+            return
+        has_next = any(e.is_file() and e.name.startswith("next.config.") for e in entries)
+        if has_next:
+            css_chunks: list[str] = []
+            css_files: list[str] = []
+            for rel in ("app/globals.css", "src/app/globals.css", "styles/globals.css", "src/styles/globals.css", "styles/tokens.css"):
+                p = d / rel
+                if p.is_file():
+                    try:
+                        css_chunks.append(p.read_text(encoding="utf-8", errors="ignore"))
+                        css_files.append(rel)
+                    except OSError:
+                        pass
+            extracted = dna.extract_ordinal_tokens("\n".join(css_chunks), cap=12)
+            apps.append({
+                "app": d.name,
+                "path": str(d),
+                "cssFiles": css_files,
+                "colorCount": len(extracted["tokens"]["colors"]),
+                "tokens": extracted["tokens"],
+                "truncated": extracted["truncated"],
+            })
+            return
+        for e in entries:
+            if e.is_dir() and e.name not in SKIP_DIRS and not e.name.startswith("."):
+                _walk(e, depth + 1)
+
+    _walk(root, 0)
+    apps.sort(key=lambda a: a["app"].lower())
+    return {"root": str(root), "apps_found": len(apps), "apps": apps}
 
 
 def audit_all_designs(designs_dir: Path) -> dict:
@@ -60,6 +109,10 @@ def main(argv: list[str] | None = None) -> int:
     p_all = sub.add_parser("audit-all", help="Audit all designs/*/design.json packages")
     p_all.add_argument("designs_dir", nargs="?", type=Path, default=REPO_ROOT / "designs")
 
+    p_harv = sub.add_parser("harvest-nextjs", help="Recursively harvest CSS tokens from Next.js apps")
+    p_harv.add_argument("root_dir", type=Path)
+    p_harv.add_argument("--out", type=Path, default=None)
+
     args = parser.parse_args(argv)
 
     if args.cmd == "synth":
@@ -76,6 +129,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "audit-all":
         summary = audit_all_designs(args.designs_dir)
         print(json.dumps(summary, indent=2))
+        return 0
+    if args.cmd == "harvest-nextjs":
+        report = harvest_nextjs_tokens(args.root_dir)
+        payload = json.dumps(report, indent=2) + "\n"
+        if args.out:
+            args.out.write_text(payload, encoding="utf-8")
+        print(json.dumps({"apps_found": report["apps_found"], "out": str(args.out) if args.out else None}))
         return 0
     return 1
 

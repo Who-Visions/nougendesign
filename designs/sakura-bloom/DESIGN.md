@@ -2,7 +2,7 @@
 name: "sakura-bloom"
 version: "1.1.0"
 description: "Authentic 5-tone Sakura Color Palette (color-hex #3584) compiled into a NouGenDesigns v0 package for Brooklyn Botanic Garden."
-colors: {"--bg": "#210d15", "--bg-bark": "#562135", "--panel": "#381724", "--panel-solid": "#381724", "--panel-card": "#481e2e", "--panel-hover": "#5a273b", "--line": "#6e334a", "--line-subtle": "#4a2131", "--text": "#ffe7de", "--muted": "#d8b2c2", "--accent": "#fcd1d7", "--accent-rose": "#c3829e", "--accent-petal": "#e9b1cd", "--accent-cream": "#ffe7de", "--accent-bark": "#562135", "--control-ink": "#210d15", "--danger": "#e55039", "--warn": "#f6b93b", "--focus": "#fcd1d7"}
+colors: {"--bg": "#210d15", "--bg-bark": "#562135", "--panel": "#381724", "--panel-solid": "#381724", "--panel-card": "#481e2e", "--panel-hover": "#5a273b", "--line": "#6e334a", "--line-subtle": "#4a2131", "--text": "#ffe7de", "--muted": "#d8b2c2", "--accent": "#fcd1d7", "--accent-rose": "#c3829e", "--accent-petal": "#e9b1cd", "--accent-cream": "#ffe7de", "--accent-bark": "#562135", "--control-ink": "#210d15", "--danger": "#ff6b3d", "--warn": "#f6b93b", "--focus": "#fcd1d7"}
 ---
 
 # sakura-bloom
