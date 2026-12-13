@@ -1,0 +1,37 @@
+{
+  "description": "Warm obsidian and burnished gold visual capture instrument with split-complementary semantic signals for instant clipboard-to-LLM workflows.",
+  "dialect": "nougendesigns/v0",
+  "entry": {
+    "prose": "DESIGN.md",
+    "tokens": "tokens.css"
+  },
+  "name": "nougen-snap",
+  "provenance": [
+    {
+      "kind": "observed",
+      "note": "Live Figma design system created for NouGenSnap with Warm Obsidian ramp, Burnished Gold primary, and Emerald/Cyan/Violet/Coral split-complementary signals.",
+      "source": "figma://GEwDbi4dcQ5qHpurZql5Sc"
+    },
+    {
+      "kind": "observed",
+      "note": "Production Chrome MV3 extension implementing auto-capture on toolbar click, Shadow-DOM full-page stitching, Smart LLM Resize (1568x16384), and Preview & Crop Studio.",
+      "source": "Outpost/NouGenExtensions/NouGen-Snap"
+    },
+    {
+      "kind": "inferred",
+      "note": "Replacing flat neutral #141414/#202020 with 5-degree cool-warm obsidian #0d0d0f/#16161a/#1f1f26 and distinct semantic signal hues improves scan speed across Visible, Full-Page, Clipboard, and Shards actions.",
+      "source": "color-theory-audit"
+    }
+  ],
+  "schemaVersion": "od-design-system-project/v1",
+  "sourceDigest": "d749d164f902cd34831576dff88317c2f3a75292486946f848fce2f60502ee51",
+  "surfaces": {
+    "ground": "--bg",
+    "ink": "--text"
+  },
+  "themes": [
+    "dark",
+    "light"
+  ],
+  "version": "1.0.0"
+}

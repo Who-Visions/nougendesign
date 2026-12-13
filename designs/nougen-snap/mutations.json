@@ -1,0 +1,18 @@
+[
+  {
+    "change": "Use burnished gold border and warm obsidian tint for instant visible capture.",
+    "selector": ".action-btn.primary"
+  },
+  {
+    "change": "Apply cyan signal tint and shortcut badge for full-page scroll-and-stitch mode.",
+    "selector": "#btn-fullpage"
+  },
+  {
+    "change": "Surface emerald clipboard-ready banner directly beneath header on auto-capture.",
+    "selector": ".status"
+  },
+  {
+    "change": "Render 2px burnished gold crop reticle with 14% warm translucent fill over dark stage.",
+    "selector": ".crop-box"
+  }
+]
