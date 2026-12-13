@@ -1,0 +1,31 @@
+"""Unit tests for tools/nd.py (unified NouGenDesign Studio CLI)."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+import nd  # noqa: E402
+
+
+def test_nd_cli_synth_and_gate(capsys):
+    rc = nd.main(["synth", "#f2b84b", "--mode", "dark"])
+    assert rc == 0
+    tokens = json.loads(capsys.readouterr().out)
+    assert tokens["--bg"].startswith("#") and tokens["--accent"].startswith("#")
+
+    rc2 = nd.main(["gate", str(ROOT / "designs" / "nougen-snap" / "design.json")])
+    assert rc2 == 0
+    rep = json.loads(capsys.readouterr().out)
+    assert rep["passed"] is True
+
+
+def test_nd_audit_all_discovers_design_packages():
+    summary = nd.audit_all_designs(ROOT / "designs")
+    assert summary["total"] >= 5
+    snap = [p for p in summary["packages"] if p["package"] == "nougen-snap"]
+    assert len(snap) == 1 and snap[0]["passed"] is True
