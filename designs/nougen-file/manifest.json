@@ -1,0 +1,31 @@
+{
+  "description": "Violet-night desktop file manager for NouGenFile (Electron renderer).",
+  "dialect": "nougendesigns/v0",
+  "entry": {
+    "prose": "DESIGN.md",
+    "tokens": "tokens.css"
+  },
+  "name": "nougen-file",
+  "provenance": [
+    {
+      "kind": "observed",
+      "note": "12 hex custom properties harvested; originals preserved under --native-* names.",
+      "source": "NouGenFile/src/renderer/styles.css"
+    },
+    {
+      "kind": "inferred",
+      "note": "Ramp and semantic hues synthesized, not read from the repo.",
+      "source": "nd.py synth #8b5cf6 --mode dark"
+    }
+  ],
+  "schemaVersion": "od-design-system-project/v1",
+  "sourceDigest": "5e2cb76858d0b7ba71745799e9bf39450512b071c885c703b91260cdced2a062",
+  "surfaces": {
+    "ground": "--bg",
+    "ink": "--text"
+  },
+  "themes": [
+    "dark"
+  ],
+  "version": "1.0.0"
+}
