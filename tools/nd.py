@@ -4,6 +4,7 @@
 Subcommands:
   synth <seed_hex> [--mode dark|light]   Synthesize WCAG+OKLCH theme tokens from one hex
   gate <design.json>                     Run unified OKLCH + borrow + docs quality gate
+  dtcg <design.json> <out.json>          Export tokens as W3C DTCG 2025.10 JSON
   kit <design.json> <out_dir>            Export 5-file Brand Kit (Tailwind, OG, X-Header, Beats, Gate)
   audit-all [designs_dir]                Audit every designs/*/design.json in the repo
 """
@@ -21,6 +22,7 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
 import design_dna as dna  # noqa: E402
+import dtcg_export  # noqa: E402
 import nougendesign_gate as gate  # noqa: E402
 import nougendesign_studio as studio  # noqa: E402
 
@@ -106,6 +108,10 @@ def main(argv: list[str] | None = None) -> int:
     p_kit.add_argument("out_dir", type=Path)
     p_kit.add_argument("--tagline", default="")
 
+    p_dtcg = sub.add_parser("dtcg", help="Export design.json tokens as W3C DTCG 2025.10 JSON")
+    p_dtcg.add_argument("design_json", type=Path)
+    p_dtcg.add_argument("out_path", type=Path)
+
     p_all = sub.add_parser("audit-all", help="Audit all designs/*/design.json packages")
     p_all.add_argument("designs_dir", nargs="?", type=Path, default=REPO_ROOT / "designs")
 
@@ -126,6 +132,9 @@ def main(argv: list[str] | None = None) -> int:
         res = studio.export_brand_kit(args.design_json, args.out_dir, tagline=args.tagline)
         print(json.dumps(res, indent=2))
         return 0 if res["passed"] else 1
+    if args.cmd == "dtcg":
+        print(json.dumps(dtcg_export.export_file(args.design_json, args.out_path), indent=2))
+        return 0
     if args.cmd == "audit-all":
         summary = audit_all_designs(args.designs_dir)
         print(json.dumps(summary, indent=2))

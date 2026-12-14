@@ -72,7 +72,13 @@
     "--nameplate-x": "540",
     "--gasp-zoom-min-s": "0.5",
     "--gasp-zoom-max-s": "1.0",
-    "--loudnorm": "I=-16:TP=-1.5:LRA=11"
+    "--loudnorm": "I=-16:TP=-1.5:LRA=11",
+    "--safe-top": "288",
+    "--safe-bottom": "672",
+    "--safe-left": "120",
+    "--safe-right": "192",
+    "--safe-button-x": "780",
+    "--safe-button-y": "840"
   },
   "themes": {
     "dark": {}

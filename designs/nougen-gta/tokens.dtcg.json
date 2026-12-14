@@ -1,0 +1,569 @@
+{
+  "$description": "Signal-red vertical video system for the NouGen GTA Nuke clip pipeline: a 1080x1920 canvas split into a 640px facecam band and a 1280px gameplay field on a #FF2419 divider, with a locked gasp flash-zoom beat.",
+  "$extensions": {
+    "com.nougen": {
+      "package": "nougen-gta",
+      "version": "1.0.0",
+      "dtcg": "2025.10"
+    }
+  },
+  "color": {
+    "bg": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.1497,
+          0.0067,
+          196.46
+        ],
+        "hex": "#080c0c"
+      }
+    },
+    "panel": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.1998,
+          0.0079,
+          211.09
+        ],
+        "hex": "#121718"
+      }
+    },
+    "panel-solid": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.1998,
+          0.0079,
+          211.09
+        ],
+        "hex": "#121718"
+      }
+    },
+    "panel-2": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.2496,
+          0.0103,
+          207.05
+        ],
+        "hex": "#1c2324"
+      }
+    },
+    "panel-hover": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.3011,
+          0.0125,
+          204.74
+        ],
+        "hex": "#273031"
+      }
+    },
+    "line": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.3405,
+          0.0122,
+          204.76
+        ],
+        "hex": "#313a3b"
+      }
+    },
+    "line-glow": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.4403,
+          0.014,
+          203.32
+        ],
+        "hex": "#4a5556"
+      }
+    },
+    "text": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.9603,
+          0.0077,
+          27.23
+        ],
+        "hex": "#f7f0ef"
+      }
+    },
+    "muted": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.7195,
+          0.0106,
+          25.11
+        ],
+        "hex": "#aba2a1"
+      }
+    },
+    "accent": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.7648,
+          0.1401,
+          30.16
+        ],
+        "hex": "#ff8e7c"
+      }
+    },
+    "accent-2": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.8354,
+          0.0914,
+          29.92
+        ],
+        "hex": "#ffb3a6"
+      }
+    },
+    "accent-purple": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.776,
+          0.1261,
+          293.57
+        ],
+        "hex": "#baa6ff"
+      }
+    },
+    "accent-green": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.7805,
+          0.1408,
+          148.07
+        ],
+        "hex": "#73d083"
+      }
+    },
+    "accent-cyan": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.7794,
+          0.1304,
+          222.42
+        ],
+        "hex": "#3ac9f3"
+      }
+    },
+    "danger": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.7336,
+          0.1859,
+          355.31
+        ],
+        "hex": "#ff6fae"
+      }
+    },
+    "warn": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.8851,
+          0.1153,
+          82.22
+        ],
+        "hex": "#ffd27d"
+      }
+    },
+    "focus": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.7648,
+          0.1401,
+          30.16
+        ],
+        "hex": "#ff8e7c"
+      }
+    },
+    "control-ink": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.1497,
+          0.0067,
+          196.46
+        ],
+        "hex": "#080c0c"
+      }
+    },
+    "signal-red": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.6387,
+          0.2472,
+          29.29
+        ],
+        "hex": "#ff2419"
+      }
+    }
+  },
+  "raw": {
+    "bg-gradient": {
+      "$value": "var(--bg)",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "accent-rgb": {
+      "$value": "255, 142, 124",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "motion-ease": {
+      "$value": "ease-out",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "reading-measure": {
+      "$value": "65ch",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "line-body": {
+      "$value": "1.5",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "canvas-w": {
+      "$value": "1080",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "canvas-h": {
+      "$value": "1920",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "canvas-fps": {
+      "$value": "30",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "facecam-y": {
+      "$value": "0",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "facecam-h": {
+      "$value": "640",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "gameplay-y": {
+      "$value": "640",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "gameplay-h": {
+      "$value": "1280",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "divider-y": {
+      "$value": "640",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "nameplate-x": {
+      "$value": "540",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "gasp-zoom-min-s": {
+      "$value": "0.5",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "gasp-zoom-max-s": {
+      "$value": "1.0",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "loudnorm": {
+      "$value": "I=-16:TP=-1.5:LRA=11",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "safe-top": {
+      "$value": "288",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "safe-bottom": {
+      "$value": "672",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "safe-left": {
+      "$value": "120",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "safe-right": {
+      "$value": "192",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "safe-button-x": {
+      "$value": "780",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    },
+    "safe-button-y": {
+      "$value": "840",
+      "$extensions": {
+        "com.nougen": {
+          "kind": "string"
+        }
+      }
+    }
+  },
+  "dimension": {
+    "radius-sm": {
+      "$type": "dimension",
+      "$value": {
+        "value": 5,
+        "unit": "px"
+      }
+    },
+    "radius-md": {
+      "$type": "dimension",
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "radius-lg": {
+      "$type": "dimension",
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    },
+    "space-1": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0.25,
+        "unit": "rem"
+      }
+    },
+    "space-2": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0.5,
+        "unit": "rem"
+      }
+    },
+    "space-3": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0.75,
+        "unit": "rem"
+      }
+    },
+    "space-4": {
+      "$type": "dimension",
+      "$value": {
+        "value": 1,
+        "unit": "rem"
+      }
+    },
+    "space-5": {
+      "$type": "dimension",
+      "$value": {
+        "value": 1.5,
+        "unit": "rem"
+      }
+    },
+    "space-6": {
+      "$type": "dimension",
+      "$value": {
+        "value": 2,
+        "unit": "rem"
+      }
+    },
+    "workbench-width": {
+      "$type": "dimension",
+      "$value": {
+        "value": 87.5,
+        "unit": "rem"
+      }
+    },
+    "type-body": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0.875,
+        "unit": "rem"
+      }
+    },
+    "type-meta": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0.75,
+        "unit": "rem"
+      }
+    },
+    "target-min": {
+      "$type": "dimension",
+      "$value": {
+        "value": 1.5,
+        "unit": "rem"
+      }
+    },
+    "target-touch": {
+      "$type": "dimension",
+      "$value": {
+        "value": 2.75,
+        "unit": "rem"
+      }
+    },
+    "cluster-gap": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0.75,
+        "unit": "rem"
+      }
+    },
+    "fleet-card-min": {
+      "$type": "dimension",
+      "$value": {
+        "value": 20,
+        "unit": "rem"
+      }
+    }
+  },
+  "fontFamily": {
+    "font-main": {
+      "$type": "fontFamily",
+      "$value": [
+        "Inter",
+        "system-ui",
+        "-apple-system",
+        "BlinkMacSystemFont",
+        "sans-serif"
+      ]
+    },
+    "font-mono": {
+      "$type": "fontFamily",
+      "$value": [
+        "Cascadia Code",
+        "Consolas",
+        "monospace"
+      ]
+    }
+  },
+  "duration": {
+    "motion-fast": {
+      "$type": "duration",
+      "$value": {
+        "value": 110,
+        "unit": "ms"
+      }
+    }
+  }
+}

@@ -22,27 +22,31 @@ if str(TOOLS_DIR) not in sys.path:
 import color_harmony  # noqa: E402
 import redesign_board  # noqa: E402
 import resource_hygiene  # noqa: E402
+import safe_zones  # noqa: E402
 
 
 def run_package_gate(design_json: Path, designs_root: Path | None = None) -> dict[str, Any]:
     spec = json.loads(design_json.read_text(encoding="utf-8"))
     color_res = color_harmony.audit_design(spec)
+    layout_res = safe_zones.check_design(spec)
     hygiene_res = redesign_board.validate_borrow_hygiene(spec)
     docs_res = (
         resource_hygiene.audit_directory(designs_root)
         if designs_root and designs_root.is_dir()
         else {"passed": True, "files_checked": 0, "results": []}
     )
-    passed = bool(color_res["passed"] and hygiene_res["passed"] and docs_res["passed"])
+    passed = bool(color_res["passed"] and hygiene_res["passed"] and docs_res["passed"] and layout_res["passed"])
     return {
         "package": spec.get("name", design_json.parent.name),
         "passed": passed,
         "color_harmony": color_res["passed"],
         "borrow_hygiene": hygiene_res["passed"],
         "docs_hygiene": docs_res["passed"],
+        "layout_safe_zone": layout_res["passed"],
         "findings": [
             *color_res.get("findings", []),
             *hygiene_res.get("findings", []),
+            *layout_res.get("findings", []),
         ],
     }
 
