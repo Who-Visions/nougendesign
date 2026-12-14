@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -103,12 +102,16 @@ def hue_distance(h1: float, h2: float) -> float:
     return round(min(diff, 360.0 - diff), 2)
 
 
+# Surface elevation tokens, darkest to lightest on a dark theme.
+RAMP_KEYS = ("--bg", "--panel", "--panel-2", "--panel-hover")
+
+
 def audit_design(spec: dict[str, Any]) -> dict[str, Any]:
     tokens: dict[str, str] = spec.get("tokens") or {}
     findings: list[str] = []
 
     # 1. Surface elevation ramp monotonicity
-    ramp_keys = ["--bg", "--panel", "--panel-2", "--panel-hover"]
+    ramp_keys = list(RAMP_KEYS)
     ramp: list[dict[str, Any]] = []
     for k in ramp_keys:
         val = tokens.get(k)
