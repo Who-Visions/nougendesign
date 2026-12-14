@@ -54,3 +54,10 @@ def test_every_shipped_package_still_passes_the_input_check():
     for path in specs:
         spec = json.loads(path.read_text(encoding="utf-8"))
         assert gate.audit_inputs(spec) == [], path.parent.name
+
+
+def test_one_junk_hex_among_valid_colours_fails(tmp_path):
+    report = _gate_on(tmp_path, {"name": "x", "tokens": {
+        "--bg": "#101014", "--panel": "#1a1a1f", "--accent": "#zzzzzz"}})
+    assert report["passed"] is False
+    assert any("--accent" in f for f in report["findings"])
