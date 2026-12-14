@@ -298,6 +298,11 @@ function render(t){
 // ============================ API ============================
 window.__setProgress=t=>{render(t);$('scrub').value=Math.round(T*1000)};
 window.__config=CONFIG;
+// Font verification: true when the family renders differently from the generic fallback (i.e. is really installed/loaded)
+window.__fontsReady=async()=>{await document.fonts.ready;const c=document.createElement('canvas').getContext('2d');
+  const w=(f,g)=>{c.font=`40px ${f?'"'+f+'",':''}${g}`;return c.measureText('Wm@iO0il').width};
+  const out={};for(const [k,f] of Object.entries(CONFIG.fonts)){out[k]=w(f,'serif')!==w(null,'serif')||w(f,'monospace')!==w(null,'monospace')}
+  return out};
 function fitStage(){const s=Math.min(innerWidth/1920,innerHeight/1080);$('fit').style.transform=`scale(${s})`}
 addEventListener('resize',fitStage);fitStage();
 const q=new URLSearchParams(location.search);

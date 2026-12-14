@@ -12,3 +12,10 @@ choice lives in the `CONFIG` object at the top of `scene.html`.
 - Fonts: system families only (no CDN). Defaults Segoe UI Black / Semibold / Consolas; swap
   `CONFIG.fonts` or add `@font-face` for Unbounded / Chakra Petch / JetBrains Mono.
 - Delete `out/frames` (or `out_v/frames`) before re-rendering after a change.
+
+## Node/CDP renderer (no Playwright)
+`node render.mjs [--vertical] [--stills] [--no-video]` drives Chrome over the DevTools protocol
+(one page, `__setProgress(t)`, PNG screenshots, resumable, 3 retries, ffmpeg to H.264 yuv420p).
+Finds Chrome via `CHROME_BIN`, else Playwright's Chromium or system Chrome/Edge. Verifies fonts via
+`window.__fontsReady()` and exits non-zero on any JS error. Frames span t=0..1 inclusive.
+Vertical needs `python make_vertical.py` first. Output: `out_cdp/` and `out_cdp_v/`.
