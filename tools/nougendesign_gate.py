@@ -71,10 +71,10 @@ def audit_inputs(spec: dict[str, Any]) -> list[str]:
     for pair in spec.get("contrastPairs") or []:
         for end, key in zip(("ink", "ground"), color_harmony.pair_keys(pair)):
             val = tokens.get(key) if isinstance(key, str) else None
-            if not (isinstance(val, str)
-                    and (color_harmony.parse_hex(val) or _is_css_colour(val))):
+            if not (isinstance(val, str) and color_harmony.parse_hex(val)):
                 findings.append(
-                    f"contrastPair {end} {key!r} is missing or not a colour; pair cannot be measured")
+                    f"contrastPair {end} {key!r} is missing or not a hex colour; "
+                    "pair cannot be measured (use a solid hex stand-in for rgba/var)")
     return findings
 
 

@@ -2,7 +2,7 @@
 name: "obsidian-singularity"
 version: "1.0.0"
 description: "Obsidian void and cosmic purple singularity backdrop with explosive crystalline shard dynamics for high-impact NouGen surfaces."
-colors: {"--bg-obsidian": "#050508", "--bg-void": "#090611", "--bg-accretion": "#180c2e", "--shard-dark": "#0a0714", "--shard-specular": "#2e1065", "--shard-rim": "#c084fc", "--purple-core": "#581c87", "--purple-vibrant": "#9333ea", "--purple-neon": "#a855f7", "--purple-flare": "#d8b4fe", "--violet-plasma": "#7c3aed", "--stardust-white": "#f5f3ff", "--text-primary": "#f8fafc", "--text-muted": "#c4b5fd", "--text-dim": "#7c6f9f", "--accent-gravity": "#e879f9", "--line-singularity": "#a855f7"}
+colors: {"--bg-obsidian": "#050508", "--bg-void": "#090611", "--bg-accretion": "#180c2e", "--shard-dark": "#0a0714", "--shard-specular": "#2e1065", "--shard-rim": "#c084fc", "--purple-core": "#581c87", "--purple-vibrant": "#9333ea", "--purple-neon": "#a855f7", "--purple-flare": "#d8b4fe", "--violet-plasma": "#7c3aed", "--stardust-white": "#f5f3ff", "--text-primary": "#f8fafc", "--text-muted": "#c4b5fd", "--text-dim": "#7c6f9f", "--accent-gravity": "#e879f9", "--line-singularity": "#a855f7", "--panel-glass-solid": "#0d0919"}
 ---
 
 # obsidian-singularity

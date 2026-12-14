@@ -75,3 +75,11 @@ def test_unmeasurable_contrast_pair_fails(tmp_path):
         "contrastPairs": [{"ink": "--text", "ground": "--nope"}]})
     assert report["passed"] is False
     assert any("--nope" in f for f in report["findings"])
+
+
+def test_contrast_pair_on_rgb_colour_fails(tmp_path):
+    report = _gate_on(tmp_path, {"name": "x",
+        "tokens": {"--bg": "#101014", "--text": "rgb(10, 10, 10)"},
+        "contrastPairs": [{"ink": "--text", "ground": "--bg"}]})
+    assert report["passed"] is False
+    assert any("--text" in f for f in report["findings"])
