@@ -22,8 +22,10 @@ def parse_hex(color: str) -> tuple[float, float, float] | None:
     if not s.startswith("#"):
         return None
     h = s[1:]
-    if len(h) == 3:
+    if len(h) in (3, 4):  # #rgb / #rgba
         h = "".join(c * 2 for c in h)
+    if len(h) == 8:  # #rrggbbaa: alpha is ignored, the colour is measured
+        h = h[:6]
     if len(h) != 6:
         return None
     try:

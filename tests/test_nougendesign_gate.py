@@ -83,3 +83,11 @@ def test_contrast_pair_on_rgb_colour_fails(tmp_path):
         "contrastPairs": [{"ink": "--text", "ground": "--bg"}]})
     assert report["passed"] is False
     assert any("--text" in f for f in report["findings"])
+
+
+def test_alpha_hex_is_a_colour_not_junk(tmp_path):
+    report = _gate_on(tmp_path, {"name": "x", "tokens": {
+        "--bg": "#11223344", "--panel": "#1a1a1fcc", "--accent": "#8b5cf6"}})
+    assert not any("does not parse" in f for f in report["findings"])
+    assert gate.color_harmony.parse_hex("#11223344") is not None
+    assert gate.color_harmony.parse_hex("#11223") is None
