@@ -90,7 +90,29 @@ def test_theme_override_for_unknown_token_is_not_dropped():
     from dtcg_export import export_dtcg
     tree = export_dtcg({"name": "x", "tokens": {"--bg": "#101014"},
                         "themes": {"light": {"--only-light": "#ffffff"}}})
-    assert "only-light" in tree["raw"]
+    assert all("only-light" not in group for group in tree.values()
+               if isinstance(group, dict))
+    token = tree["$extensions"]["com.nougen"]["themeOnly"]["light"]["only-light"]
+    assert token["$type"] == "color"
+
+
+def test_theme_only_token_keeps_each_themes_value_and_type_without_a_base():
+    from dtcg_export import export_dtcg
+    spec = {"tokens": {"--gap": "8"}, "themes": {
+        "wide": {"--badge": "12px", "--gap": "12px"},
+        "compact": {"--badge": "4"},
+    }}
+    tree = export_dtcg(spec)
+    theme_only = tree["$extensions"]["com.nougen"]["themeOnly"]
+    assert theme_only["wide"]["badge"] == {
+        "$type": "dimension", "$value": {"value": 12, "unit": "px"},
+    }
+    assert theme_only["compact"]["badge"] == {"$type": "number", "$value": 4}
+    assert all("badge" not in group for group in tree.values() if isinstance(group, dict))
+    assert _themes_of(tree, "gap") == {"wide": {"value": 12, "unit": "px"}}
+    spec["themes"] = dict(reversed(list(spec["themes"].items())))
+    assert export_dtcg(spec)["$extensions"]["com.nougen"]["themeOnly"] == theme_only
+    assert "themeOnly" not in export_dtcg({"tokens": {"--gap": "8"}})["$extensions"]["com.nougen"]
 
 def test_unitless_number_is_typed_number_not_raw():
     from dtcg_export import convert_token
