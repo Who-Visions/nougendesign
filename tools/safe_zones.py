@@ -7,8 +7,8 @@ organic posts; treat as a floor. Sources checked 2026-12-13:
   YouTube Shorts  Google Ads Help vertical video (288 top, 672 bottom, 48 left, 192 right)
   TikTok          In-Feed safe zone file (240 top, 660 bottom, 120 sides, button column below y=840)
   Reels           Meta Ads Guide (14% top, 35% bottom, 6% sides)
-Package tokens may override via --safe-top/--safe-bottom/--safe-left/--safe-right
-and --safe-button-x/--safe-button-y.
+Package tokens may tighten, but never relax, these floors via --safe-top/--safe-bottom/--safe-left/--safe-right
+and --safe-button-x/--safe-button-y. Smaller button coordinates reserve more area.
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ def check_box(x: float, y: float, w: float, h: float, margins: dict[str, Any] | 
 def _int(tokens: dict[str, str], key: str) -> int | None:
     try:
         return int(float(str(tokens[key]).strip()))
-    except (KeyError, ValueError):
+    except (KeyError, ValueError, OverflowError):
         return None
 
 
@@ -82,10 +82,11 @@ def check_design(spec: dict[str, Any]) -> dict[str, Any]:
     for key, mk in (("--safe-top", "top"), ("--safe-bottom", "bottom"), ("--safe-left", "left"), ("--safe-right", "right")):
         v = _int(t, key)
         if v is not None:
-            margins[mk] = v
+            margins[mk] = max(margins[mk], v)
     bx, by = _int(t, "--safe-button-x"), _int(t, "--safe-button-y")
-    if bx is not None and by is not None:
-        margins["button"] = (bx, by)
+    floor_x, floor_y = margins["button"]
+    margins["button"] = (min(floor_x, bx) if bx is not None else floor_x,
+                         min(floor_y, by) if by is not None else floor_y)
     nx, ny = _int(t, "--nameplate-x"), dy if dy is not None else _int(t, "--nameplate-y")
     if nx is not None and ny is not None:
         bad = check_box(nx, ny, 0, 0, margins, (cw, chh))
