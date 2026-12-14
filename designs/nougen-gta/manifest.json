@@ -1,0 +1,36 @@
+{
+  "description": "Signal-red vertical video system for the NouGen GTA Nuke clip pipeline: a 1080x1920 canvas split into a 640px facecam band and a 1280px gameplay field on a #FF2419 divider, with a locked gasp flash-zoom beat.",
+  "dialect": "nougendesigns/v0",
+  "entry": {
+    "prose": "DESIGN.md",
+    "tokens": "tokens.css"
+  },
+  "name": "nougen-gta",
+  "provenance": [
+    {
+      "kind": "observed",
+      "note": "Canvas 1080x1920, facecam 1080x640 at y=0, gameplay 1080x1280 at y=640, divider y=640 in Signal Red #FF2419, nameplate centered at x=540.",
+      "source": "nougengta/specs/facecam-composition-contract-v1-20261212.md"
+    },
+    {
+      "kind": "observed",
+      "note": "Canvas w/h/fps 1080/1920/30, loudnorm I=-16 TP=-1.5 LRA=11, title formula, caption rules, reaction_gasp_flash_zoom punch-in 0.5 to 1.0 s (locked by Dave 2026-12-13).",
+      "source": "nougengta/templates/gtanuke.udct.json"
+    },
+    {
+      "kind": "inferred",
+      "note": "Ground ramp, coral accent and signal hues are synthesized from the brand red for WCAG and OKLCH separation; the GTA repo defines only the red.",
+      "source": "tools/nd.py synth #FF2419 --mode dark"
+    }
+  ],
+  "schemaVersion": "od-design-system-project/v1",
+  "sourceDigest": "aaf5f5e3720ff984942e2a5f9731b73fb380ec4b9017fdec0731441d98f82e8c",
+  "surfaces": {
+    "ground": "--bg",
+    "ink": "--text"
+  },
+  "themes": [
+    "dark"
+  ],
+  "version": "1.0.0"
+}

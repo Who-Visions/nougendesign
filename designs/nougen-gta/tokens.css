@@ -1,0 +1,68 @@
+:root {
+  --accent: #ff8e7c;
+  --accent-2: #ffb3a6;
+  --accent-cyan: #3ac9f3;
+  --accent-green: #73d083;
+  --accent-purple: #baa6ff;
+  --accent-rgb: 255, 142, 124;
+  --bg: #080c0c;
+  --bg-gradient: var(--bg);
+  --canvas-fps: 30;
+  --canvas-h: 1920;
+  --canvas-w: 1080;
+  --cluster-gap: 0.75rem;
+  --control-ink: #080c0c;
+  --danger: #ff6fae;
+  --divider-y: 640;
+  --facecam-h: 640;
+  --facecam-y: 0;
+  --fleet-card-min: 20rem;
+  --focus: #ff8e7c;
+  --font-main: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: Cascadia Code, Consolas, monospace;
+  --gameplay-h: 1280;
+  --gameplay-y: 640;
+  --gasp-zoom-max-s: 1.0;
+  --gasp-zoom-min-s: 0.5;
+  --line: #313a3b;
+  --line-body: 1.5;
+  --line-glow: #4a5556;
+  --loudnorm: I=-16:TP=-1.5:LRA=11;
+  --motion-ease: ease-out;
+  --motion-fast: 110ms;
+  --muted: #aba2a1;
+  --nameplate-x: 540;
+  --panel: #121718;
+  --panel-2: #1c2324;
+  --panel-hover: #273031;
+  --panel-solid: #121718;
+  --radius-lg: 12px;
+  --radius-md: 8px;
+  --radius-sm: 5px;
+  --reading-measure: 65ch;
+  --signal-red: #FF2419;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --target-min: 1.5rem;
+  --target-touch: 2.75rem;
+  --text: #f7f0ef;
+  --type-body: 0.875rem;
+  --type-meta: 0.75rem;
+  --warn: #ffd27d;
+  --workbench-width: 87.5rem;
+}
+:root[data-theme="dark"] {
+
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
