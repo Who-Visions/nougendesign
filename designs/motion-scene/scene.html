@@ -81,6 +81,19 @@ const CONFIG = {
   subline:  "YOUR SUBLINE / LOCATION / DATE",
   chips:    ["LABEL ONE", "LABEL TWO", "LABEL THREE"],
   colors: { bg:"#050505", accent:"#7C3AED", accent2:"#A855F7", hot:"#FFB020", ink:"#F5F0FF", dim:"#6B7280" },
+  // Recolor variants: ?palette=<name> overrides colors only (same motion, different pixels).
+  palettes: {
+    sky:   { accent:"#0EA5E9", accent2:"#38BDF8", hot:"#FDE047", ink:"#F0F9FF", dim:"#64748B" },
+    ember: { accent:"#EA580C", accent2:"#FB923C", hot:"#FACC15", ink:"#FFF7ED", dim:"#78716C" },
+    mint:  { accent:"#059669", accent2:"#34D399", hot:"#F472B6", ink:"#ECFDF5", dim:"#6B7280" }
+  },
+  // Beats: t-ranges rendered as independent clips (scene is a pure function of t, so splits are exact).
+  beats: [
+    { id:"build",  t0:0.00, t1:0.22 },   // rings draw, floor, panel in
+    { id:"title",  t0:0.22, t1:0.45 },   // title characters, matte subline
+    { id:"detail", t0:0.45, t1:0.70 },   // burst, chips, instruments
+    { id:"hold",   t0:0.70, t1:1.00 }    // settle + looping expressions
+  ],
   // System-installed families (no CDN). Swap for self-hosted @font-face families if desired.
   fonts: { display:"Segoe UI Black", secondary:"Segoe UI Semibold", mono:"Consolas" },
   hud: {
@@ -118,6 +131,8 @@ const BLOOM_R=[4,8,16,32,64], BLOOM_A=[.64,.16,.04,.01,.0025];
 const bloomText=(c,k=1)=>BLOOM_R.map((r,i)=>`0 0 ${r}px ${rgba(c,Math.min(1,BLOOM_A[i]*k*1.6))}`).join(',');
 const bloomSvg=(c,k=1)=>BLOOM_R.slice(0,4).map((r,i)=>`drop-shadow(0 0 ${r}px ${rgba(c,Math.min(1,BLOOM_A[i]*k*1.6))})`).join(' ');
 // ============================ BUILD ============================
+const Q0=new URLSearchParams(location.search);
+if(Q0.has('palette')&&CONFIG.palettes[Q0.get('palette')])Object.assign(CONFIG.colors,CONFIG.palettes[Q0.get('palette')]);
 const C=CONFIG.colors, $=id=>document.getElementById(id);
 const root=document.documentElement.style;
 root.setProperty('--accent',C.accent);root.setProperty('--accent2',C.accent2);root.setProperty('--hot',C.hot);

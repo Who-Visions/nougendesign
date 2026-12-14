@@ -19,3 +19,20 @@ choice lives in the `CONFIG` object at the top of `scene.html`.
 Finds Chrome via `CHROME_BIN`, else Playwright's Chromium or system Chrome/Edge. Verifies fonts via
 `window.__fontsReady()` and exits non-zero on any JS error. Frames span t=0..1 inclusive.
 Vertical needs `python make_vertical.py` first. Output: `out_cdp/` and `out_cdp_v/`.
+
+## Beats and recolor variants
+
+Workflow lessons absorbed from the Dec 14 2026 video-editing reviews: lock structure early, make changes at
+the lowest level, and never re-render what did not change.
+
+- `CONFIG.beats` splits the 6 s scene into t-ranges (build / title / detail / hold). Because every pixel is a
+  pure function of `t`, per-beat clips are byte-identical to a monolithic render (checked on frames 10/50/90/130).
+- `python render.py beats [--palette sky] [--force title]` renders each beat as its own clip, keyed by a hash of
+  `scene.html` + palette + range. Unchanged beats are reused; `--force <id>` re-renders one. Clips are concatenated
+  with `-c copy` into `out/scene[.<palette>].mp4`.
+- `python render.py verify [--palette sky]` is the independent check: frame counts per beat, no near-blank frames,
+  no duplicate consecutive frames. Exits non-zero on failure.
+- `?palette=sky|ember|mint` (or `--palette`) recolors without touching motion: one edit, several A/B variants.
+  Add palettes in `CONFIG.palettes`.
+- `render_v.py` takes the same flags (regenerate with `make_vertical.py`).
+
