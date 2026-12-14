@@ -1,0 +1,31 @@
+{
+  "description": "Midnight-and-coral newsroom system for NouGenNews: serif headlines, mono telemetry, squircle and pill radii, glass surfaces.",
+  "dialect": "nougendesigns/v0",
+  "entry": {
+    "prose": "DESIGN.md",
+    "tokens": "tokens.css"
+  },
+  "name": "nougen-news",
+  "provenance": [
+    {
+      "kind": "observed",
+      "note": "Native CSS custom properties harvested; repo-native values preserved under brand token names.",
+      "source": "NouGenNews/docs/brand/brand-news-tokens.css"
+    },
+    {
+      "kind": "inferred",
+      "note": "Surface ramp and semantic signal hues synthesized for WCAG and OKLCH separation; not read from the repo.",
+      "source": "nd.py synth #F45450 --mode dark"
+    }
+  ],
+  "schemaVersion": "od-design-system-project/v1",
+  "sourceDigest": "817d284710009d6ad7cf4b1892fe156e23f9194cf5c3ac15dba3a4a934694215",
+  "surfaces": {
+    "ground": "--bg",
+    "ink": "--text"
+  },
+  "themes": [
+    "dark"
+  ],
+  "version": "1.0.0"
+}

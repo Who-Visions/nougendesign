@@ -1,0 +1,31 @@
+{
+  "description": "Light operations dashboard for the NouGen Tracker token and spend ledger: warm paper surfaces, ink text, restrained blue series colors.",
+  "dialect": "nougendesigns/v0",
+  "entry": {
+    "prose": "DESIGN.md",
+    "tokens": "tokens.css"
+  },
+  "name": "nougen-tracker",
+  "provenance": [
+    {
+      "kind": "observed",
+      "note": "Native CSS custom properties harvested; repo-native values preserved under brand token names.",
+      "source": "NouGenTracker/dashboard.html"
+    },
+    {
+      "kind": "inferred",
+      "note": "Surface ramp and semantic signal hues synthesized for WCAG and OKLCH separation; not read from the repo.",
+      "source": "nd.py synth #2a78d6 --mode light"
+    }
+  ],
+  "schemaVersion": "od-design-system-project/v1",
+  "sourceDigest": "6a22badcc5d4ae420f1431c5b3b784657fcc8ded6247d564ed22a329b63ee67c",
+  "surfaces": {
+    "ground": "--bg",
+    "ink": "--text"
+  },
+  "themes": [
+    "light"
+  ],
+  "version": "1.0.0"
+}
