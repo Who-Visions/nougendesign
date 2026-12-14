@@ -1,0 +1,31 @@
+{
+  "description": "Dark green telemetry track view for NouGenPulse.",
+  "dialect": "nougendesigns/v0",
+  "entry": {
+    "prose": "DESIGN.md",
+    "tokens": "tokens.css"
+  },
+  "name": "nougen-pulse",
+  "provenance": [
+    {
+      "kind": "observed",
+      "note": "12 hex custom properties harvested; originals preserved under --native-* names.",
+      "source": "NouGenPulse/src/nougen_pulse/track.html"
+    },
+    {
+      "kind": "inferred",
+      "note": "Ramp and semantic hues synthesized, not read from the repo.",
+      "source": "nd.py synth #39ff88 --mode dark"
+    }
+  ],
+  "schemaVersion": "od-design-system-project/v1",
+  "sourceDigest": "8eee0ebc9c4b761ecc48f93400162339ac4514c4309d2b756e6503013b5bb30a",
+  "surfaces": {
+    "ground": "--bg",
+    "ink": "--text"
+  },
+  "themes": [
+    "dark"
+  ],
+  "version": "1.0.0"
+}

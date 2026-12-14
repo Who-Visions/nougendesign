@@ -1,0 +1,31 @@
+{
+  "description": "Near-black violet-accent web surface for NouGenQ.",
+  "dialect": "nougendesigns/v0",
+  "entry": {
+    "prose": "DESIGN.md",
+    "tokens": "tokens.css"
+  },
+  "name": "nougen-q",
+  "provenance": [
+    {
+      "kind": "observed",
+      "note": "14 hex custom properties harvested; originals preserved under --native-* names.",
+      "source": "NouGenQ/src/app/globals.css"
+    },
+    {
+      "kind": "inferred",
+      "note": "Ramp and semantic hues synthesized, not read from the repo.",
+      "source": "nd.py synth #00a3ff --mode dark"
+    }
+  ],
+  "schemaVersion": "od-design-system-project/v1",
+  "sourceDigest": "36959204204f7017786c7ee2a6def3aaf84192581ccdbd61277b52877a3b8625",
+  "surfaces": {
+    "ground": "--bg",
+    "ink": "--text"
+  },
+  "themes": [
+    "dark"
+  ],
+  "version": "1.0.0"
+}
