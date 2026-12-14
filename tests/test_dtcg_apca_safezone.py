@@ -91,3 +91,16 @@ def test_theme_override_for_unknown_token_is_not_dropped():
     tree = export_dtcg({"name": "x", "tokens": {"--bg": "#101014"},
                         "themes": {"light": {"--only-light": "#ffffff"}}})
     assert "only-light" in tree["raw"]
+
+def test_unitless_number_is_typed_number_not_raw():
+    from dtcg_export import convert_token
+    assert convert_token("1080") == ("number", {"$type": "number", "$value": 1080})
+    kind, tok = convert_token("0.5")
+    assert kind == "number" and tok["$value"] == 0.5
+
+
+def test_non_numeric_strings_stay_raw():
+    from dtcg_export import convert_token
+    for v in ("1080px-wide", "-16 LUFS", "1.2.3", "var(--x)"):
+        assert convert_token(v)[0] == "raw", v
+    assert convert_token("12px")[0] == "dimension"
