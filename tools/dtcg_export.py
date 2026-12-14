@@ -71,9 +71,21 @@ def export_dtcg(spec: dict[str, Any]) -> dict[str, Any]:
     for theme, overrides in themes.items():
         for name, value in (overrides or {}).items():
             group, token = convert_token(value)
-            node = out.get(group, {}).get(name.lstrip("-"))
-            if node is not None:
-                node.setdefault("$extensions", {}).setdefault(_NS, {}).setdefault("themes", {})[theme] = token["$value"]
+            key = name.lstrip("-")
+            # The override may convert to a different group than the base
+            # token (e.g. a number overridden by a dimension): find the base
+            # token wherever it lives so the override is never dropped.
+            node = next((g[key] for g in out.values()
+                         if isinstance(g, dict) and key in g and "$value" in g[key]), None)
+            if node is None:
+                out.setdefault("raw", {})[key] = {
+                    "$value": token["$value"],
+                    "$extensions": {_NS: {"kind": "theme-only", "themes": {theme: token["$value"]}}}}
+                continue
+            entry = node.setdefault("$extensions", {}).setdefault(_NS, {}).setdefault("themes", {})
+            entry[theme] = token["$value"]
+            if node.get("$type") != token.get("$type"):
+                node["$extensions"][_NS].setdefault("themeTypes", {})[theme] = token.get("$type", "raw")
     return out
 
 

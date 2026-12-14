@@ -70,3 +70,24 @@ def test_layout_negative_controls():
 def test_package_without_canvas_is_skipped():
     spec = json.loads((ROOT / "designs" / "nougen-snap" / "design.json").read_text(encoding="utf-8"))
     assert safe_zones.check_design(spec) == {"passed": True, "checked": False, "findings": []}
+
+
+def _themes_of(tree, key):
+    for group in tree.values():
+        if isinstance(group, dict) and key in group and "$value" in group[key]:
+            return group[key]["$extensions"]["com.nougen"].get("themes", {})
+    return None
+
+
+def test_theme_override_with_changed_type_is_kept():
+    from dtcg_export import export_dtcg
+    tree = export_dtcg({"name": "x", "tokens": {"--gap": "8"},
+                        "themes": {"dense": {"--gap": "4px"}}})
+    assert _themes_of(tree, "gap") == {"dense": {"value": 4, "unit": "px"}}
+
+
+def test_theme_override_for_unknown_token_is_not_dropped():
+    from dtcg_export import export_dtcg
+    tree = export_dtcg({"name": "x", "tokens": {"--bg": "#101014"},
+                        "themes": {"light": {"--only-light": "#ffffff"}}})
+    assert "only-light" in tree["raw"]
