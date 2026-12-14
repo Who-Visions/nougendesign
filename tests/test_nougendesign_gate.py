@@ -61,3 +61,33 @@ def test_one_junk_hex_among_valid_colours_fails(tmp_path):
         "--bg": "#101014", "--panel": "#1a1a1f", "--accent": "#zzzzzz"}})
     assert report["passed"] is False
     assert any("--accent" in f for f in report["findings"])
+
+def test_junk_accent_token_fails(tmp_path):
+    report = _gate_on(tmp_path, {"name": "x", "tokens": {
+        "--bg": "#101014", "--accent": "zzz", "--text": "#eeeeee"}})
+    assert report["passed"] is False
+    assert any("--accent" in f for f in report["findings"])
+
+
+def test_unmeasurable_contrast_pair_fails(tmp_path):
+    report = _gate_on(tmp_path, {"name": "x",
+        "tokens": {"--bg": "#101014", "--text": "#eeeeee"},
+        "contrastPairs": [{"ink": "--text", "ground": "--nope"}]})
+    assert report["passed"] is False
+    assert any("--nope" in f for f in report["findings"])
+
+
+def test_contrast_pair_on_rgb_colour_fails(tmp_path):
+    report = _gate_on(tmp_path, {"name": "x",
+        "tokens": {"--bg": "#101014", "--text": "rgb(10, 10, 10)"},
+        "contrastPairs": [{"ink": "--text", "ground": "--bg"}]})
+    assert report["passed"] is False
+    assert any("--text" in f for f in report["findings"])
+
+
+def test_alpha_hex_is_a_colour_not_junk(tmp_path):
+    report = _gate_on(tmp_path, {"name": "x", "tokens": {
+        "--bg": "#11223344", "--panel": "#1a1a1fcc", "--accent": "#8b5cf6"}})
+    assert not any("does not parse" in f for f in report["findings"])
+    assert gate.color_harmony.parse_hex("#11223344") is not None
+    assert gate.color_harmony.parse_hex("#11223") is None
