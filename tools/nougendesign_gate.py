@@ -62,6 +62,19 @@ def audit_inputs(spec: dict[str, Any]) -> list[str]:
     for key in color_harmony.RAMP_KEYS:
         if key in tokens and key not in colours and not _is_css_colour(tokens[key]):
             findings.append(f"Surface token {key} is not a colour: {tokens[key]!r}")
+    # Accent and ink tokens, when declared, must be colours too.
+    for key in ("--accent", "--text"):
+        if key in tokens and key not in colours and not _is_css_colour(tokens[key]):
+            findings.append(f"Token {key} is not a colour: {tokens[key]!r}")
+    # A contrast pair the audit cannot measure is skipped silently, so it
+    # would pass unchecked. Both ends must resolve to a hex colour.
+    for pair in spec.get("contrastPairs") or []:
+        for end, key in zip(("ink", "ground"), color_harmony.pair_keys(pair)):
+            val = tokens.get(key) if isinstance(key, str) else None
+            if not (isinstance(val, str)
+                    and (color_harmony.parse_hex(val) or _is_css_colour(val))):
+                findings.append(
+                    f"contrastPair {end} {key!r} is missing or not a colour; pair cannot be measured")
     return findings
 
 

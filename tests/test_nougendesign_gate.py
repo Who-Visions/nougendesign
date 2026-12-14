@@ -61,3 +61,17 @@ def test_one_junk_hex_among_valid_colours_fails(tmp_path):
         "--bg": "#101014", "--panel": "#1a1a1f", "--accent": "#zzzzzz"}})
     assert report["passed"] is False
     assert any("--accent" in f for f in report["findings"])
+
+def test_junk_accent_token_fails(tmp_path):
+    report = _gate_on(tmp_path, {"name": "x", "tokens": {
+        "--bg": "#101014", "--accent": "zzz", "--text": "#eeeeee"}})
+    assert report["passed"] is False
+    assert any("--accent" in f for f in report["findings"])
+
+
+def test_unmeasurable_contrast_pair_fails(tmp_path):
+    report = _gate_on(tmp_path, {"name": "x",
+        "tokens": {"--bg": "#101014", "--text": "#eeeeee"},
+        "contrastPairs": [{"ink": "--text", "ground": "--nope"}]})
+    assert report["passed"] is False
+    assert any("--nope" in f for f in report["findings"])

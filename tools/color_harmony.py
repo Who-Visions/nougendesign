@@ -106,6 +106,12 @@ def hue_distance(h1: float, h2: float) -> float:
 RAMP_KEYS = ("--bg", "--panel", "--panel-2", "--panel-hover")
 
 
+def pair_keys(pair: dict[str, Any]) -> tuple[Any, Any]:
+    """(ink, ground) token names; accepts the legacy foreground/background shape."""
+    return (pair.get("ink") or pair.get("foreground"),
+            pair.get("ground") or pair.get("background"))
+
+
 def audit_design(spec: dict[str, Any]) -> dict[str, Any]:
     tokens: dict[str, str] = spec.get("tokens") or {}
     findings: list[str] = []
@@ -158,7 +164,7 @@ def audit_design(spec: dict[str, Any]) -> dict[str, Any]:
     contrast_results: list[dict[str, Any]] = []
     contrast_ok = True
     for pair in spec.get("contrastPairs") or []:
-        ink_k, gnd_k = pair.get("ink"), pair.get("ground")
+        ink_k, gnd_k = pair_keys(pair)
         ink_v, gnd_v = tokens.get(ink_k, ""), tokens.get(gnd_k, "")
         if not (parse_hex(ink_v) and parse_hex(gnd_v)):
             continue
