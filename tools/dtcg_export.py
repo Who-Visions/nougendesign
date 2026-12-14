@@ -71,6 +71,7 @@ def export_dtcg(spec: dict[str, Any]) -> dict[str, Any]:
         group, token = convert_token(value)
         out.setdefault(group, {})[name.lstrip("-")] = token
     themes = spec.get("themes") or {}
+    theme_only: dict[str, dict[str, Any]] = {}
     for theme, overrides in themes.items():
         for name, value in (overrides or {}).items():
             group, token = convert_token(value)
@@ -81,14 +82,15 @@ def export_dtcg(spec: dict[str, Any]) -> dict[str, Any]:
             node = next((g[key] for g in out.values()
                          if isinstance(g, dict) and key in g and "$value" in g[key]), None)
             if node is None:
-                out.setdefault("raw", {})[key] = {
-                    "$value": token["$value"],
-                    "$extensions": {_NS: {"kind": "theme-only", "themes": {theme: token["$value"]}}}}
+                # No base value exists; preserve a typed token under its theme.
+                theme_only.setdefault(theme, {})[key] = token
                 continue
             entry = node.setdefault("$extensions", {}).setdefault(_NS, {}).setdefault("themes", {})
             entry[theme] = token["$value"]
             if node.get("$type") != token.get("$type"):
                 node["$extensions"][_NS].setdefault("themeTypes", {})[theme] = token.get("$type", "raw")
+    if theme_only:
+        out["$extensions"][_NS]["themeOnly"] = theme_only
     return out
 
 
