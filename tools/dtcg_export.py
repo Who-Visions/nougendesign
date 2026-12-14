@@ -21,6 +21,7 @@ if str(TOOLS_DIR) not in sys.path:
 
 import color_harmony as ch  # noqa: E402
 
+_NUM_ONLY = re.compile(r"^-?\d+(?:\.\d+)?$")
 _DIM = re.compile(r"^(-?\d+(?:\.\d+)?)(px|rem)$")
 _DUR = re.compile(r"^(-?\d+(?:\.\d+)?)(ms|s)$")
 _NS = "com.nougen"
@@ -53,6 +54,8 @@ def convert_token(value: str) -> tuple[str, dict[str, Any]]:
     m = _DUR.match(v)
     if m:
         return "duration", {"$type": "duration", "$value": {"value": _num(m.group(1)), "unit": m.group(2)}}
+    if _NUM_ONLY.match(v):  # unitless number: unit is not guessed from the name
+        return "number", {"$type": "number", "$value": _num(v)}
     if "," in v and any(x in v.lower() for x in ("sans", "serif", "mono", "system-ui")):
         fams = [f.strip().strip("'\"") for f in v.split(",") if f.strip()]
         return "fontFamily", {"$type": "fontFamily", "$value": fams}

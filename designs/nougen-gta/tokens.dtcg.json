@@ -270,152 +270,8 @@
         }
       }
     },
-    "line-body": {
-      "$value": "1.5",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "canvas-w": {
-      "$value": "1080",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "canvas-h": {
-      "$value": "1920",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "canvas-fps": {
-      "$value": "30",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "facecam-y": {
-      "$value": "0",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "facecam-h": {
-      "$value": "640",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "gameplay-y": {
-      "$value": "640",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "gameplay-h": {
-      "$value": "1280",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "divider-y": {
-      "$value": "640",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "nameplate-x": {
-      "$value": "540",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "gasp-zoom-min-s": {
-      "$value": "0.5",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "gasp-zoom-max-s": {
-      "$value": "1.0",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
     "loudnorm": {
       "$value": "I=-16:TP=-1.5:LRA=11",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "safe-top": {
-      "$value": "288",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "safe-bottom": {
-      "$value": "672",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "safe-left": {
-      "$value": "120",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "safe-right": {
-      "$value": "192",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "safe-button-x": {
-      "$value": "780",
-      "$extensions": {
-        "com.nougen": {
-          "kind": "string"
-        }
-      }
-    },
-    "safe-button-y": {
-      "$value": "840",
       "$extensions": {
         "com.nougen": {
           "kind": "string"
@@ -564,6 +420,80 @@
         "value": 110,
         "unit": "ms"
       }
+    }
+  },
+  "number": {
+    "line-body": {
+      "$type": "number",
+      "$value": 1.5
+    },
+    "canvas-w": {
+      "$type": "number",
+      "$value": 1080
+    },
+    "canvas-h": {
+      "$type": "number",
+      "$value": 1920
+    },
+    "canvas-fps": {
+      "$type": "number",
+      "$value": 30
+    },
+    "facecam-y": {
+      "$type": "number",
+      "$value": 0
+    },
+    "facecam-h": {
+      "$type": "number",
+      "$value": 640
+    },
+    "gameplay-y": {
+      "$type": "number",
+      "$value": 640
+    },
+    "gameplay-h": {
+      "$type": "number",
+      "$value": 1280
+    },
+    "divider-y": {
+      "$type": "number",
+      "$value": 640
+    },
+    "nameplate-x": {
+      "$type": "number",
+      "$value": 540
+    },
+    "gasp-zoom-min-s": {
+      "$type": "number",
+      "$value": 0.5
+    },
+    "gasp-zoom-max-s": {
+      "$type": "number",
+      "$value": 1
+    },
+    "safe-top": {
+      "$type": "number",
+      "$value": 288
+    },
+    "safe-bottom": {
+      "$type": "number",
+      "$value": 672
+    },
+    "safe-left": {
+      "$type": "number",
+      "$value": 120
+    },
+    "safe-right": {
+      "$type": "number",
+      "$value": 192
+    },
+    "safe-button-x": {
+      "$type": "number",
+      "$value": 780
+    },
+    "safe-button-y": {
+      "$type": "number",
+      "$value": 840
     }
   }
 }
