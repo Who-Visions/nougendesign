@@ -79,6 +79,25 @@ def hex_to_oklch(hex_color: str) -> tuple[float, float, float]:
     return (round(L, 4), round(C, 4), round(H, 2))
 
 
+def apca_lc(fg_hex: str, bg_hex: str) -> float:
+    """APCA-W3 0.0.98G-4g lightness contrast (Lc). Positive = dark text on light, negative = light on dark."""
+    def y(hex_color: str) -> float:
+        r, g, b = parse_hex(hex_color)
+        lum = 0.2126729 * (r ** 2.4) + 0.7151522 * (g ** 2.4) + 0.0721750 * (b ** 2.4)
+        return lum + (0.022 - lum) ** 1.414 if lum < 0.022 else lum
+
+    yt, yb = y(fg_hex), y(bg_hex)
+    if abs(yb - yt) < 0.0005:
+        return 0.0
+    if yb > yt:
+        c = (yb ** 0.56 - yt ** 0.57) * 1.14
+        sapc = 0.0 if c < 0.1 else c - 0.027
+    else:
+        c = (yb ** 0.65 - yt ** 0.62) * 1.14
+        sapc = 0.0 if c > -0.1 else c + 0.027
+    return round(sapc * 100, 1)
+
+
 def hue_distance(h1: float, h2: float) -> float:
     diff = abs(h1 - h2) % 360.0
     return round(min(diff, 360.0 - diff), 2)
@@ -150,6 +169,7 @@ def audit_design(spec: dict[str, Any]) -> dict[str, Any]:
             "ink": ink_k,
             "ground": gnd_k,
             "ratio": ratio,
+            "apca_lc": apca_lc(ink_v, gnd_v),
             "required": min_req,
             "passed": ok,
         })

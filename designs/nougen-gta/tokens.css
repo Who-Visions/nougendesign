@@ -40,6 +40,12 @@
   --radius-md: 8px;
   --radius-sm: 5px;
   --reading-measure: 65ch;
+  --safe-bottom: 672;
+  --safe-button-x: 780;
+  --safe-button-y: 840;
+  --safe-left: 120;
+  --safe-right: 192;
+  --safe-top: 288;
   --signal-red: #FF2419;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
