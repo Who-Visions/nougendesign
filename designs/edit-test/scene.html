@@ -1,0 +1,62 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Unbounded;src:url(fonts/Unbounded.ttf)}
+@font-face{font-family:ChakraPetch;src:url(fonts/ChakraPetch-Bold.ttf);font-weight:700}
+@font-face{font-family:ChakraPetch;src:url(fonts/ChakraPetch-SemiBold.ttf);font-weight:600}
+@font-face{font-family:JetBrainsMono;src:url(fonts/JetBrainsMono.ttf)}
+*{margin:0;box-sizing:border-box}body{background:#070907;color:#e8f0e4;font-family:ChakraPetch;overflow:hidden}
+#stage{position:relative;width:100vw;height:100vh;background:radial-gradient(900px 600px at 80% 10%,#12351f,#070907 65%)}
+#hud{position:absolute;top:34px;left:44px;right:44px;display:flex;justify-content:space-between;font-family:JetBrainsMono;font-size:19px;color:#9fd8a8;letter-spacing:2px}
+#title{position:absolute;top:86px;left:44px;font-family:Unbounded;font-size:56px;line-height:1.05}
+#title b{color:#37e07a}#title i{color:#f2c14e;font-style:normal}
+.panel{position:absolute;left:44px;right:44px;top:250px;bottom:110px;background:rgba(10,18,12,.82);border:1px solid #2c5a38;border-radius:18px;padding:34px}
+.row{display:flex;gap:18px}.card{flex:1;background:#0d1710;border:1px solid #2c5a38;border-radius:14px;padding:22px;min-height:190px}
+.card h3{font-size:25px;color:#f2c14e;margin-bottom:10px}.card p{font-size:21px;line-height:1.35;color:#cfe3cf}
+.timeline{margin-top:26px;display:flex;gap:6px;align-items:stretch;height:54px}
+.seg{flex:1;background:#1c3322;border:1px solid #2c5a38;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:JetBrainsMono;font-size:15px;color:#9fd8a8;text-align:center;padding:4px}
+.seg.cut{background:#3a1414;border-color:#7a2c2c;color:#ff9d9d;text-decoration:line-through}
+.seg.keep{background:#12351f;border-color:#37e07a;color:#e8f0e4}
+.seg.pop{background:#3a2f10;border-color:#f2c14e;color:#f2c14e}
+.chip{display:inline-block;border:1px solid #37e07a;color:#9fd8a8;border-radius:999px;padding:7px 14px;margin:22px 6px 0 0;font-family:JetBrainsMono;font-size:17px}
+#ticks{position:absolute;left:44px;right:44px;bottom:44px;display:flex;gap:10px}.tick{flex:1;height:8px;background:#1c3322;border-radius:4px}.tick.on{background:#37e07a}
+body.vertical #title{font-size:52px}.vertical .row{flex-direction:column}.vertical .card{min-height:0;padding:18px}.vertical .card p{font-size:24px}.vertical .panel{top:270px}
+</style></head><body><div id="stage">
+<div id="hud"><span>EDIT TEST · PLANTED HARNESS</span><span id="chap"></span></div>
+<div id="title"></div><div class="panel" id="panel"></div><div id="ticks"></div></div>
+<script>
+const CONFIG={durationMs:15000,fonts:{display:"Unbounded",secondary:"ChakraPetch",mono:"JetBrainsMono"},
+ops:[
+{id:"01",op:"THE BRIEF",title:"POST IT. <b>NO FIXES.</b>",cards:[["Professional editor brief","Cut mistakes and long pauses. Callouts when something important is mentioned. Punch-ins. Maximum engagement."],["The commitment","Whatever it gives me, I'm posting it. No fixing anything — three heads or giant arrow, it ships."],["Why planted tests","A vague 'edit this' proves nothing. Plant known traps, then check each one by name."]],
+ strip:[["RAW","keep"],["BRIEF","keep"],["TESTS PLANTED","pop"],["POST AS-IS","keep"]]},
+{id:"02",op:"TEST 1 · PAUSE",title:"THE <i>DELIBERATE</i> PAUSE",cards:[["Plant","Stop talking for a few seconds, live, on purpose. Dead air with a known address."],["Check","Did you notice the gap? If the pause survived, the editor failed test one — visibly."],["Pass bar","Pause removed, sentence flow unbroken, no word clipped at either edge."]],
+ strip:[["TALK","keep"],["PAUSE 4s","cut"],["TALK","keep"],["GAP GONE ✓","pop"]]},
+{id:"03",op:"TEST 2 · FALSE START",title:"SAY IT <b>ONCE</b>",cards:[["Plant","Mess up a sentence on purpose, restart it clean. Classic false start, repeated line."],["Check","You should hear that sentence exactly once. Twice = the duplicate survived the cut."],["Pass bar","False start struck, clean take kept, context before and after still makes sense."]],
+ strip:[["TAKE 1 ✕","cut"],["TAKE 2 ✓","keep"],["HEARD ONCE","pop"],["FLOW OK","keep"]]},
+{id:"04",op:"TEST 3 · CALLOUTS",title:"THREE CALLOUTS. <i>NO PRESSURE.</i>",cards:[["Plant three","Free to start · 17,700 → 25,000 subscribers · tutorial linked below. Named, countable."],["Placement trap","Subscribe callout right here — on screen, not on the nose. Position is part of the test."],["Pass bar","Each callout pops at its mention, readable, gone before it overstays."]],
+ strip:[["FREE","pop"],["25K GOAL","pop"],["LINKED","pop"],["SUBSCRIBE →","pop"]]},
+{id:"05",op:"THE GRADE",title:"AUDIENCE <b>GRADES A–F</b>",cards:[["Judge by checks","Pause caught? Mistake heard once? Callouts where they should be? Grade the evidence."],["Failure is useful","If it doesn't work, now you know not to spend your afternoon trying it. Negative result = result."],["Trust ladder","Pass planted tests first, then real footage, then no-fix posting. Never skip rungs."]],
+ strip:[["A","keep"],["B","keep"],["C","keep"],["D","keep"],["F","cut"]]}]};
+window.__config=CONFIG;
+const q=new URLSearchParams(location.search);
+if(q.get('v')==='vertical')document.body.classList.add('vertical');
+const ease=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+function render(t){
+ const n=CONFIG.ops.length, idx=Math.min(n-1,Math.floor(t*n)), local=ease((t*n)-idx);
+ const c=CONFIG.ops[idx];
+ document.getElementById('chap').textContent=c.id+' / 0'+n+' · '+c.op;
+ const title=document.getElementById('title'); title.innerHTML=c.title;
+ title.style.opacity=local; title.style.transform='translateY('+((1-local)*26)+'px)';
+ const panel=document.getElementById('panel');
+ panel.innerHTML='<div class="row">'+c.cards.map((k,i)=>{
+   const a=ease(local*1.4-i*0.18);
+   return '<div class="card" style="opacity:'+a+';transform:translateY('+((1-a)*34)+'px)"><h3>'+k[0]+'</h3><p>'+k[1]+'</p></div>'}).join('')+'</div>'+
+   '<div class="timeline">'+c.strip.map((s,i)=>{
+     const a=ease(local*1.6-i*0.15);
+     return '<div class="seg '+s[1]+'" style="opacity:'+a+'">'+s[0]+'</div>'}).join('')+'</div>'+
+   (idx===0?'<div><span class="chip">CUTS</span><span class="chip">PAUSES</span><span class="chip">CALLOUTS</span><span class="chip">PUNCH-INS</span></div>':'')+
+   (idx===4?'<div><span class="chip">GRADE THE EVIDENCE</span><span class="chip">FAILURE USEFUL TOO</span></div>':'');
+ document.getElementById('ticks').innerHTML=CONFIG.ops.map((_,i)=>'<div class="tick '+(i<=idx?'on':'')+'"></div>').join('');
+}
+window.__setProgress=t=>render(Math.min(1,Math.max(0,t)));
+render(parseFloat(q.get('t')||'0'));
+if(!q.has('clean')&&!q.has('t')){let s=performance.now();(function loop(now){render(((now-s)/CONFIG.durationMs)%1);requestAnimationFrame(loop)})(s)}
+</script></body></html>

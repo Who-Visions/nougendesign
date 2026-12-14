@@ -1,0 +1,9 @@
+frames/
+frames-*/
+out/
+out_v/
+still-*.png
+demo-*.mp4
+*.log
+__pycache__/
+render-report*.json

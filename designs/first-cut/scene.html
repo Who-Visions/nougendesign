@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>First Cut — native instrument</title>
+<style>
+@font-face{font-family:"Unbounded";src:url("fonts/Unbounded.ttf") format("truetype");font-weight:200 900}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-SemiBold.ttf") format("truetype");font-weight:600}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-Bold.ttf") format("truetype");font-weight:700}
+@font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono.ttf") format("truetype");font-weight:100 800}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow:hidden;background:#050505}
+#stage{position:relative;width:100vw;height:100vh;overflow:hidden;background:#070a07;color:#f4f1e6;font-family:"Chakra Petch",sans-serif}
+.vol{position:absolute;border-radius:50%;mix-blend-mode:screen;pointer-events:none}
+#volA{width:70vmin;height:70vmin;left:-20vmin;top:-32vmin;opacity:.28;background:radial-gradient(circle,#25b34e 0%,transparent 62%)}
+#volB{width:60vmin;height:60vmin;right:-22vmin;top:4vmin;opacity:.34;background:radial-gradient(circle,#d9ae1e 0%,transparent 62%)}
+#hud{position:absolute;top:3.4vmin;left:4vmin;right:4vmin;z-index:5}
+#kicker{font-family:"JetBrains Mono",monospace;font-size:1.55vmin;letter-spacing:.34em;color:#f2d35c}
+#title{font-family:"Unbounded",sans-serif;font-weight:800;font-size:4.6vmin;line-height:1.02;margin-top:.6vmin}
+#title em{font-style:normal;color:#57e884}
+#chap{position:absolute;top:3.4vmin;right:4vmin;text-align:right;font-family:"JetBrains Mono",monospace;font-size:1.5vmin;letter-spacing:.22em;color:#b9b49a;z-index:5}
+#chap b{display:block;font-size:3.4vmin;color:#f4f1e6;letter-spacing:0}
+#ticks{position:absolute;left:4vmin;right:4vmin;bottom:3vmin;display:flex;gap:.7vmin;z-index:5}
+.tick{flex:1;height:.65vmin;background:rgba(244,241,230,.16);border-radius:99px;overflow:hidden}
+.tick i{display:block;height:100%;width:0;background:linear-gradient(90deg,#25b34e,#f2d35c)}
+#foot{position:absolute;left:4vmin;right:4vmin;bottom:5vmin;display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:1.45vmin;letter-spacing:.18em;color:#b9b49a;z-index:5}
+#foot b{color:#57e884}
+.panel{position:absolute;left:4vmin;right:4vmin;top:19vmin;bottom:10vmin;opacity:0;pointer-events:none}
+.card{border:1px solid rgba(244,241,230,.18);background:rgba(8,14,9,.86);border-radius:1.4vmin;padding:2.4vmin}
+.mono{font-family:"JetBrains Mono",monospace;letter-spacing:.16em}
+.chip{display:inline-block;border:1px solid rgba(242,211,92,.55);color:#f2d35c;border-radius:99px;padding:.55vmin 1.4vmin;font-family:"JetBrains Mono",monospace;font-size:1.5vmin;letter-spacing:.14em;margin:.4vmin .4vmin 0 0}
+.chip.g{border-color:rgba(87,232,132,.6);color:#57e884}
+.chip.r{border-color:rgba(255,120,110,.65);color:#ff9a92}
+.big{font-family:"Unbounded",sans-serif;font-weight:800;font-size:3.6vmin;line-height:1.08}
+.sub{font-size:2.15vmin;color:#d8d3ba;line-height:1.35;margin-top:1vmin}
+.row{display:flex;gap:2vmin}.grow{flex:1}
+.phone{width:52vmin;margin:0 auto;border:2px solid rgba(244,241,230,.35);border-radius:3vmin;padding:1.6vmin;background:#0a0f0a}
+body.vert .phone{width:78vmin}
+.monitor{position:relative;height:24vmin;border-radius:1.6vmin;overflow:hidden;background:linear-gradient(180deg,#1d3a24,#0d1f12 60%,#081208)}
+body.vert .monitor{height:34vmin}
+.monitor .sun{position:absolute;width:7vmin;height:7vmin;border-radius:50%;background:#f2d35c;top:3vmin;right:5vmin;opacity:.9}
+.monitor .walk{position:absolute;bottom:3vmin;left:0;width:100%;height:1vmin;background:rgba(244,241,230,.25)}
+.monitor .fig{position:absolute;bottom:4vmin;width:2.2vmin;height:7vmin;border-radius:1vmin;background:#57e884}
+.monitor .fig.b{background:#f2d35c}
+.monitor .umb{position:absolute;bottom:10.5vmin;width:9vmin;height:3vmin;border-radius:9vmin 9vmin 0 0;background:rgba(244,241,230,.85)}
+.monitor .tag{position:absolute;top:1.2vmin;left:1.4vmin;font-family:"JetBrains Mono",monospace;font-size:1.4vmin;letter-spacing:.18em;color:#f2d35c}
+#blink{position:absolute;inset:0;background:#000;opacity:0}
+.tl{position:relative;margin-top:1.6vmin}
+.layer{position:relative;height:4.6vmin;margin-bottom:.8vmin;border-radius:.8vmin;background:rgba(244,241,230,.07);overflow:hidden}
+.layer .lab{position:absolute;left:1vmin;top:50%;transform:translateY(-50%);font-family:"JetBrains Mono",monospace;font-size:1.35vmin;letter-spacing:.14em;color:#b9b49a;z-index:2}
+.clip{position:absolute;top:.5vmin;bottom:.5vmin;border-radius:.6vmin}
+.wave{position:absolute;left:0;right:0;bottom:.4vmin;height:1.6vmin;display:flex;align-items:flex-end;gap:.35vmin;padding:0 .6vmin}
+.wave i{flex:1;background:rgba(87,232,132,.75);border-radius:2px}
+.cti{position:absolute;top:-1vmin;bottom:-.4vmin;width:.45vmin;background:#f2d35c;z-index:4;box-shadow:0 0 1.6vmin rgba(242,211,92,.8)}
+.cti::before{content:"CTI";position:absolute;top:-2.6vmin;left:50%;transform:translateX(-50%);font-family:"JetBrains Mono",monospace;font-size:1.4vmin;letter-spacing:.2em;color:#f2d35c}
+.plus{position:absolute;transform:translate(-50%,-50%);width:3.4vmin;height:3.4vmin;border-radius:50%;border:2px solid #f2d35c;color:#f2d35c;background:#0a0f0a;font-size:2.2vmin;line-height:3vmin;text-align:center;z-index:3;font-weight:700}
+.tools{display:flex;gap:1vmin;margin-top:1.4vmin}
+.tool{flex:1;text-align:center;padding:1.1vmin 0;border:1px solid rgba(244,241,230,.2);border-radius:.9vmin;font-family:"JetBrains Mono",monospace;font-size:1.4vmin;letter-spacing:.12em;color:#b9b49a}
+.tool.hot{border-color:#57e884;color:#57e884;background:rgba(87,232,132,.1)}
+.bar{height:2.2vmin;border-radius:99px;background:rgba(244,241,230,.12);overflow:hidden;margin-top:1vmin}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#25b34e,#f2d35c)}
+</style></head><body>
+<div id="stage">
+<div class="vol" id="volA"></div><div class="vol" id="volB"></div>
+<div id="hud"><div id="kicker">VN BEGINNER COURSE · CLASS 1 · ABSORBED NATIVE</div>
+<div id="title">FIRST <em>CUT</em></div></div>
+<div id="chap">CHAPTER<b id="chapN">1 / 5</b><span id="chapName">IMPORT</span></div>
+
+<section class="panel" id="p0"><div class="row">
+<div class="card grow"><div class="big">New project.<br>Video-based mode.</div>
+<div class="sub">Pick the clip, it lands on the timeline. Heavy phone footage gets a <b>proxy</b> — compressed for smooth playback, quality preserved for export.</div>
+<div><span class="chip g">IMPORT ✓</span><span class="chip">PROXY = SMOOTH, NOT SMALLER</span></div></div>
+<div class="card grow"><div class="mono" style="color:#f2d35c">SOURCE CLIP</div>
+<div class="big" style="margin-top:1vmin">15.0s · 4K</div>
+<div class="bar"><i id="proxyBar"></i></div>
+<div class="sub mono" id="proxyLab">BUILDING PROXY…</div></div>
+</div></section>
+
+<section class="panel" id="p1">
+<div class="phone">
+<div class="monitor"><div class="sun"></div><div class="umb" id="umb1"></div>
+<div class="fig" id="fig1a"></div><div class="fig b" id="fig1b"></div><div class="walk"></div>
+<div class="tag">PROJECT WINDOW · REALTIME MONITOR</div></div>
+<div class="tl" id="tl1"></div>
+<div class="tools" id="tools1"></div>
+</div>
+<div class="sub" style="text-align:center">Name the parts first: <b>CTI</b> = current time indicator · timeline · 4 layers — music+SFX / text / overlay FX / video+audio waveform.</div>
+</section>
+
+<section class="panel" id="p2">
+<div class="phone">
+<div class="monitor"><div class="sun"></div><div class="umb" id="umb2"></div>
+<div class="fig" id="fig2a"></div><div class="fig b" id="fig2b"></div><div class="walk"></div>
+<div class="tag" id="splitTag">15.0s</div></div>
+<div class="tl" id="tl2"></div>
+<div class="tools"><div class="tool">FILTERS</div><div class="tool">TRIM</div><div class="tool">FX</div><div class="tool hot" id="splitTool">✂ SPLIT</div><div class="tool">AI EDIT</div><div class="tool">CUTOUT</div></div>
+</div>
+<div class="sub" style="text-align:center">First step is always simple cuts. Park the CTI at <b>5s</b>, split, delete the tail. <b>15s → 5s.</b></div>
+</section>
+
+<section class="panel" id="p3">
+<div class="phone">
+<div class="monitor"><div class="sun"></div><div class="umb" id="umb3"></div>
+<div class="fig" id="fig3a"></div><div class="fig b" id="fig3b"></div><div class="walk"></div>
+<div class="tag">BLACK FADE = A BLINK</div><div id="blink"></div></div>
+<div class="tl" id="tl3"></div>
+<div class="tools"><div class="tool">BLACK</div><div class="tool">WHITE</div><div class="tool">ZOOM 1</div><div class="tool">ZOOM 2</div><div class="tool">DISSOLVE</div></div>
+</div>
+<div class="sub" style="text-align:center">A transition lives only at a <b>join</b> — the + at start / middle / end. Black fade for a simple cut or a scene change.</div>
+</section>
+
+<section class="panel" id="p4"><div class="row">
+<div class="card grow"><div class="big">Manual export.<br>Never auto.</div>
+<div class="sub">You choose the settings, every time.</div>
+<div><span class="chip r">AUTO ✕</span><span class="chip g">MANUAL ✓</span><span class="chip">1080p</span><span class="chip">30 FPS</span></div>
+<div class="bar"><i id="expBar"></i></div>
+<div class="sub mono" id="expLab">EXPORTING…</div></div>
+<div class="card grow"><div class="mono" style="color:#f2d35c">UNDERNEATH · ANIMATION PRINCIPLES</div>
+<div style="margin-top:1vmin"><span class="chip g">EASE IN / OUT</span><span class="chip g">SQUASH + STRETCH</span><span class="chip g">STAGING</span><span class="chip g">EXAGGERATION</span></div>
+<div class="sub">Zero → proud editor: 15–20 short classes, concepts named, fundamentals under every cut.</div></div>
+</div></section>
+
+<div id="foot"><span>NAME IT · CUT IT · JOIN IT · <b>EXPORT IT YOURSELF</b></span><span id="clock">0.0s</span></div>
+<div id="ticks"></div>
+</div>
+<script>
+const CONFIG={
+ durationMs:15000,
+ fonts:{display:"Unbounded",secondary:"Chakra Petch",mono:"JetBrains Mono"},
+ ops:[
+  {id:"import",op:"proxy-compression"},
+  {id:"parts",op:"name-cti-layers"},
+  {id:"split",op:"split-at-cti-15-to-5"},
+  {id:"transition",op:"black-fade-at-join"},
+  {id:"export",op:"manual-1080p30"}],
+ layers:[
+  {name:"MUSIC + SFX",color:"#d9ae1e",x:18,w:64},
+  {name:"TEXT",color:"#f4f1e6",x:30,w:40},
+  {name:"OVERLAY FX",color:"#9a6bff",x:12,w:76},
+  {name:"VIDEO + AUDIO",color:"#25b34e",x:2,w:96}],
+ tools:["FILTERS","TRIM","FX","SPLIT","AI EDIT","CUTOUT"],
+ clipSeconds:15,cutAtSeconds:5,exportRes:"1080p",exportFps:30,
+ seed:1407
+};
+window.__config=CONFIG;
+const $=id=>document.getElementById(id);
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+const easeOut=t=>1-Math.pow(1-t,3);
+const easeInOut=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+let s=CONFIG.seed;const rnd=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648};
+function buildTL(el){
+ CONFIG.layers.forEach((L,i)=>{
+  const d=document.createElement("div");d.className="layer";
+  const c=document.createElement("div");c.className="clip";
+  c.style.left=L.x+"%";c.style.width=L.w+"%";c.style.background=L.color;c.style.opacity=.55;
+  d.appendChild(c);
+  const lab=document.createElement("div");lab.className="lab";lab.textContent=L.name;d.appendChild(lab);
+  if(i===3){const w=document.createElement("div");w.className="wave";
+   for(let k=0;k<48;k++){const b=document.createElement("i");b.style.height=(25+rnd()*75)+"%";w.appendChild(b)}
+   d.appendChild(w)}
+  el.appendChild(d)});
+ const cti=document.createElement("div");cti.className="cti";el.appendChild(cti);return cti;
+}
+const cti1=buildTL($("tl1"));
+CONFIG.tools.forEach(tn=>{const d=document.createElement("div");d.className="tool"+(tn==="SPLIT"?" hot":"");d.textContent=tn;$("tools1").appendChild(d)});
+function buildSplitTL(el){
+ const d=document.createElement("div");d.className="layer";d.style.height="6vmin";
+ const a=document.createElement("div");a.className="clip";a.id="clipA";
+ a.style.left="2%";a.style.width="96%";a.style.background="#25b34e";a.style.opacity=.6;d.appendChild(a);
+ const b=document.createElement("div");b.className="clip";b.id="clipB";
+ b.style.left="34%";b.style.width="64%";b.style.background="#ff9a92";b.style.opacity=0;d.appendChild(b);
+ const lab=document.createElement("div");lab.className="lab";lab.textContent="VIDEO + AUDIO";d.appendChild(lab);
+ el.appendChild(d);
+ const cti=document.createElement("div");cti.className="cti";el.appendChild(cti);return cti;
+}
+const cti2=buildSplitTL($("tl2"));
+function buildTransTL(el){
+ const d=document.createElement("div");d.className="layer";d.style.height="6vmin";
+ [["2%","46%","#25b34e"],["52%","46%","#d9ae1e"]].forEach(function(v){
+  const a=document.createElement("div");a.className="clip";a.style.left=v[0];a.style.width=v[1];
+  a.style.background=v[2];a.style.opacity=.6;d.appendChild(a)});
+ const lab=document.createElement("div");lab.className="lab";lab.textContent="SCENE A → SCENE B";d.appendChild(lab);
+ el.appendChild(d);
+ [2,50,98].forEach((x,i)=>{const p=document.createElement("div");p.className="plus";
+  p.textContent="+";p.style.left=x+"%";p.style.top="50%";p.id="plus"+i;el.appendChild(p)});
+ const cti=document.createElement("div");cti.className="cti";el.appendChild(cti);return cti;
+}
+const cti3=buildTransTL($("tl3"));
+const ticksEl=$("ticks");const tickFills=[];
+for(let i=0;i<5;i++){const t=document.createElement("div");t.className="tick";
+ const f=document.createElement("i");t.appendChild(f);ticksEl.appendChild(t);tickFills.push(f)}
+const names=["IMPORT","NAME THE PARTS","FIRST CUT","TRANSITION","MANUAL EXPORT"];
+function walkers(p,ids){const x=8+p*70;$(ids[0]).style.left=x+"%";$(ids[1]).style.left=(x+7)+"%";$(ids[2]).style.left=(x-1)+"%"}
+function setProgress(t){
+ t=clamp(t);
+ const ch=Math.min(4,Math.floor(t*5)),lt=t*5-ch;
+ $("chapN").textContent=(ch+1)+" / 5";$("chapName").textContent=names[ch];
+ $("clock").textContent=(t*15).toFixed(1)+"s";
+ tickFills.forEach((f,i)=>f.style.width=(clamp(t*5-i)*100)+"%");
+ for(let i=0;i<5;i++){const p=$("p"+i);
+  const a=i===ch?seg(lt,0,.12):0, out=i===ch?1-seg(lt,.92,1):0;
+  p.style.opacity=Math.min(a,out);
+  p.style.transform="translateY("+((1-easeOut(seg(lt,0,.18)))*3)+"vmin)"}
+ const pb=easeInOut(seg(lt,.15,.8));
+ $("proxyBar").style.width=(pb*100)+"%";
+ $("proxyLab").textContent=pb>=1?"PROXY READY ✓ PLAYBACK SMOOTH":"BUILDING PROXY… "+Math.round(pb*100)+"%";
+ cti1.style.left=(4+easeInOut(seg(lt,.1,.9))*92)+"%";
+ walkers(seg(lt,.1,.9),["fig1a","fig1b","umb1"]);
+ const sp=seg(lt,.1,.45),cut=seg(lt,.5,.58),del=seg(lt,.62,.85);
+ cti2.style.left=(2+easeInOut(sp)*32)+"%";
+ $("clipA").style.width=(96-cut*64)+"%";
+ const cb=$("clipB");cb.style.opacity=cut*(1-del);cb.style.transform="translateY("+(del*4)+"vmin)";
+ $("splitTag").textContent=del>=1?"5.0s ✓":(15-del*10).toFixed(1)+"s";
+ $("splitTool").style.transform="scale("+(1+Math.sin(cut*Math.PI)*.18)+")";
+ walkers(seg(lt,.1,.9)*.4,["fig2a","fig2b","umb2"]);
+ const bp=seg(lt,.35,.75);
+ $("blink").style.opacity=Math.sin(bp*Math.PI)*.96;
+ cti3.style.left=(2+easeInOut(seg(lt,.1,.9))*96)+"%";
+ $("plus1").style.transform="translate(-50%,-50%) scale("+(1+Math.sin(seg(lt,.15,.4)*Math.PI)*.35)+")";
+ walkers(bp<.5?seg(lt,.1,.5)*.35:.35+seg(lt,.55,.95)*.35,["fig3a","fig3b","umb3"]);
+ const eb=easeInOut(seg(lt,.2,.85));
+ $("expBar").style.width=(eb*100)+"%";
+ $("expLab").textContent=eb>=1?"EXPORTED ✓ 1080p · 30 FPS · TO GALLERY":"EXPORTING… "+Math.round(eb*100)+"%";
+}
+window.__setProgress=setProgress;
+const q=new URLSearchParams(location.search);
+if(q.get("v")==="vertical")document.body.classList.add("vert");
+setProgress(parseFloat(q.get("t")||"0"));
+if(!q.has("clean")){let st=null;const loop=ts=>{if(st===null)st=ts;
+ setProgress(((ts-st)/CONFIG.durationMs)%1);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+</script></body></html>

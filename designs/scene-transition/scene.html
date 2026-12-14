@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Scene as Transition — NOU GEN NEWS stinger</title>
+<style>
+@font-face{font-family:"Unbounded";src:url("fonts/Unbounded.ttf") format("truetype");font-weight:200 900}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-SemiBold.ttf") format("truetype");font-weight:600}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-Bold.ttf") format("truetype");font-weight:700}
+@font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono.ttf") format("truetype");font-weight:100 800}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#04120a}
+body.vert{width:1080px;height:1920px}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;color:#f4f1e4;
+ font-family:"Chakra Petch",sans-serif;background:radial-gradient(1200px 700px at 70% 20%,#0d3b22,#04120a 65%)}
+body.vert #stage{width:1080px;height:1920px}
+.under{position:absolute;inset:0;padding:150px 170px}
+body.vert .under{padding:300px 90px}
+.under .kick{font-family:"JetBrains Mono",monospace;letter-spacing:.5em;font-size:26px;color:#e8c15a}
+.under h1{font-family:"Unbounded",sans-serif;font-weight:800;font-size:150px;line-height:1.02;margin-top:36px;
+ text-shadow:3px 0 0 rgba(46,204,113,.5),-3px 0 0 rgba(232,193,90,.45)}
+body.vert .under h1{font-size:118px}
+.under .sub{margin-top:40px;font-size:40px;letter-spacing:.28em;color:#bfe6cf}
+.under .card{margin-top:70px;width:980px;padding:44px 52px;border:1px solid rgba(46,204,113,.55);
+ border-radius:22px;background:linear-gradient(150deg,rgba(13,59,34,.75),rgba(4,18,10,.6));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 30px 70px rgba(0,0,0,.5);font-size:34px;line-height:1.5}
+body.vert .under .card{width:900px}
+#sceneB{background:radial-gradient(1200px 700px at 25% 80%,#3b2f0d,#0a0d04 65%)}
+#sceneB .kick{color:#2ecc71}
+#trans{position:absolute;inset:0;z-index:10;pointer-events:none}
+.bar{position:absolute;top:-6%;height:112%;will-change:transform;
+ background:linear-gradient(180deg,#0d3b22,#062414),linear-gradient(90deg,#0a2e1a,#0d3b22);
+ border-right:2px solid rgba(232,193,90,.65);box-shadow:18px 0 44px rgba(0,0,0,.55)}
+.bar.alt{background:linear-gradient(180deg,#123f27,#081f12)}
+#logoWrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:12}
+#logo{font-family:"Unbounded",sans-serif;font-weight:900;font-size:170px;letter-spacing:.04em;text-align:center;
+ line-height:1.02;color:#f4f1e4;text-shadow:0 0 34px rgba(46,204,113,.75),0 10px 50px rgba(0,0,0,.7);will-change:transform,opacity}
+body.vert #logo{font-size:128px}
+#logo .gold{color:#e8c15a}
+#dest{margin-top:44px;font-family:"JetBrains Mono",monospace;font-size:34px;font-weight:700;letter-spacing:.46em;
+ color:#0a140c;background:#e8c15a;padding:18px 34px 18px 48px;border-radius:12px;will-change:transform,opacity}
+#ring{position:absolute;left:50%;top:50%;width:760px;height:760px;margin:-380px;border-radius:50%;
+ border:3px solid rgba(232,193,90,.8);z-index:11;will-change:transform,opacity}
+.shard{position:absolute;left:50%;top:50%;z-index:13;will-change:transform,opacity;
+ background:linear-gradient(135deg,#2ecc71,#e8c15a);clip-path:polygon(50% 0,100% 100%,0 82%)}
+#flash{position:absolute;inset:0;background:#fff8dd;z-index:14;opacity:0}
+#hud{position:absolute;left:44px;right:44px;bottom:40px;z-index:20;display:flex;gap:26px;align-items:center;
+ font-family:"JetBrains Mono",monospace;font-size:21px;letter-spacing:.2em;color:#9fd8b6}
+#hud b{color:#e8c15a}
+#track{flex:1;height:8px;background:rgba(255,255,255,.14);border-radius:4px;position:relative}
+#fill{position:absolute;left:0;top:0;bottom:0;background:#2ecc71;border-radius:4px}
+#switchMark{position:absolute;top:-7px;width:4px;height:22px;background:#e8c15a;box-shadow:0 0 12px #e8c15a}
+body.clean #hud{display:none}
+#scan{position:absolute;inset:0;z-index:30;pointer-events:none;opacity:.07;
+ background:repeating-linear-gradient(0deg,#000 0 2px,transparent 2px 5px)}
+</style></head><body>
+<div id="stage">
+  <section class="under" id="sceneA">
+    <div class="kick">SCENE A · THE DESK</div><h1>NOU<br>ANCHORS</h1>
+    <div class="sub">G20 AT DORAL · MORNING EDITION</div>
+    <div class="card">Nou tosses to the second chair. The cut must never show — the stinger covers it.</div>
+  </section>
+  <section class="under" id="sceneB">
+    <div class="kick">SCENE B · SECOND CHAIR</div><h1>KAEDRA</h1>
+    <div class="sub">FUN STORIES · AI · THIS-OR-THAT</div>
+    <div class="card">Kaedra's chunk airs own-voice. She was already here when the bars opened.</div>
+  </section>
+  <div id="trans"></div>
+  <div id="ring"></div>
+  <div id="logoWrap"><div id="logo">NOU GEN<br><span class="gold">NEWS</span></div><div id="dest">→ KAEDRA</div></div>
+  <div id="flash"></div>
+  <div id="hud"><span>SCENE-AS-TRANSITION</span><span id="hudState">A</span>
+    <div id="track"><div id="fill"></div><div id="switchMark"></div></div>
+    <span>SWITCH <b id="hudSwitch"></b></span><span id="hudCov"></span></div>
+  <div id="scan"></div>
+</div>
+<script>
+"use strict";
+const CONFIG = {
+  durationMs: 4000,
+  switchAtMs: 2000,
+  easing: "easeInOutCubic",
+  audioFadeStyle: "fade-out-in",
+  audioFadeMs: 500,
+  transitionScene: {
+    bars:   { count: 7, inStartMs: 350, coverByMs: 1750, uncoverAtMs: 2300, outByMs: 3550, staggerMs: 90, skewDeg: -7 },
+    logo:   { slamAtMs: 1500, holdToMs: 2350, outByMs: 3000, fromScale: 2.6 },
+    ring:   { atMs: 1950, durMs: 900 },
+    shards: { count: 42, atMs: 2000, durMs: 1150, seed: 20261214 },
+    flash:  { atMs: 2000, durMs: 260, peak: 0.55 },
+    destinationLabel: "→ KAEDRA"
+  },
+  fonts: { display: "Unbounded", secondary: "Chakra Petch", mono: "JetBrains Mono" }
+};
+const EASE = {
+  linear: t => t,
+  easeInOutCubic: t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2,
+  easeOutExpo: t => t >= 1 ? 1 : 1 - Math.pow(2,-10*t),
+  easeOutBack: t => { const c=1.70158; return 1 + (c+1)*Math.pow(t-1,3) + c*Math.pow(t-1,2); }
+};
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const seg = (ms,a,b) => clamp01((ms-a)/(b-a));
+function mulberry32(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function validate(c){
+  const errs=[], b=c.transitionScene.bars;
+  if(!(c.switchAtMs>0 && c.switchAtMs<c.durationMs)) errs.push("switchAtMs outside duration");
+  if(b.coverByMs>=c.switchAtMs) errs.push("bars not fully covering before switchAtMs — cut would show");
+  if(b.uncoverAtMs<=c.switchAtMs) errs.push("bars start uncovering at/before switchAtMs — cut would show");
+  if(b.outByMs>c.durationMs) errs.push("bars out after duration");
+  return errs;
+}
+const ERRORS = validate(CONFIG);
+if (ERRORS.length) throw new Error("scene-transition CONFIG invalid: " + ERRORS.join("; "));
+function barCover(i, ms){
+  const b = CONFIG.transitionScene.bars, ease = EASE[CONFIG.easing];
+  const inP  = ease(seg(ms, b.inStartMs + i*b.staggerMs, b.coverByMs - (b.count-1-i)*b.staggerMs));
+  const outP = ease(seg(ms, b.uncoverAtMs + i*b.staggerMs, b.outByMs - (b.count-1-i)*b.staggerMs));
+  return inP * (1 - outP);
+}
+function coverage(ms){
+  let m = 1; for(let i=0;i<CONFIG.transitionScene.bars.count;i++) m = Math.min(m, barCover(i,ms)); return m;
+}
+function stateAt(ms){
+  const under = ms < CONFIG.switchAtMs ? "A" : "B";
+  const cov = coverage(ms);
+  return { ms, underlying: under, coverage: cov,
+           aVisible: under==="A" && cov < 0.999,
+           bVisible: under==="B" && cov < 0.999 };
+}
+function audioAt(ms){
+  const style=CONFIG.audioFadeStyle, f=CONFIG.audioFadeMs, s=CONFIG.switchAtMs, d=CONFIG.durationMs;
+  let a,b;
+  if(style==="crossfade"){ const p=seg(ms,0,d); a=1-p; b=p; }
+  else { a = 1-seg(ms,s-f,s); b = seg(ms,s,s+f); }
+  return { a, b, transition: 1 };
+}
+window.__config = CONFIG; window.__stateAt = stateAt; window.__audioAt = audioAt;
+const q = new URLSearchParams(location.search);
+if(q.has("v")) document.body.classList.add("vert");
+if(q.has("clean")) document.body.classList.add("clean");
+const trans = document.getElementById("trans"), bars=[];
+for(let i=0;i<CONFIG.transitionScene.bars.count;i++){
+  const el=document.createElement("div"); el.className="bar"+(i%2?" alt":"");
+  const w=100/CONFIG.transitionScene.bars.count;
+  el.style.left=(i*w-2)+"%"; el.style.width=(w+4)+"%";
+  trans.appendChild(el); bars.push(el);
+}
+const shards=[], rng=mulberry32(CONFIG.transitionScene.shards.seed);
+for(let i=0;i<CONFIG.transitionScene.shards.count;i++){
+  const el=document.createElement("div"); el.className="shard";
+  const s=14+rng()*44; el.style.width=s+"px"; el.style.height=s*1.4+"px";
+  document.getElementById("stage").appendChild(el);
+  shards.push({el, ang:rng()*Math.PI*2, dist:340+rng()*780, spin:(rng()-.5)*540, delay:rng()*140});
+}
+document.getElementById("dest").textContent = CONFIG.transitionScene.destinationLabel;
+document.getElementById("hudSwitch").textContent = CONFIG.switchAtMs+"ms";
+document.getElementById("switchMark").style.left = (CONFIG.switchAtMs/CONFIG.durationMs*100)+"%";
+const $=id=>document.getElementById(id);
+function render(t){
+  const ms = t*CONFIG.durationMs, C=CONFIG.transitionScene, st=stateAt(ms);
+  $("sceneA").style.display = st.underlying==="A" ? "block" : "none";
+  $("sceneB").style.display = st.underlying==="B" ? "block" : "none";
+  bars.forEach((el,i)=>{ const c=barCover(i,ms);
+    el.style.transform=`translateY(${(1-c)*-112}%) skewX(${C.bars.skewDeg}deg)`; });
+  const lp = EASE.easeOutExpo(seg(ms,C.logo.slamAtMs,C.logo.slamAtMs+420));
+  const lo = seg(ms,C.logo.holdToMs,C.logo.outByMs);
+  const scale = C.logo.fromScale + (1-C.logo.fromScale)*lp + lo*0.35;
+  $("logo").style.transform=`scale(${scale})`;
+  $("logo").style.opacity = lp*(1-lo);
+  $("dest").style.opacity = EASE.easeOutExpo(seg(ms,C.logo.slamAtMs+260,C.logo.slamAtMs+620))*(1-lo);
+  $("dest").style.transform=`translateY(${(1-EASE.easeOutBack(seg(ms,C.logo.slamAtMs+260,C.logo.slamAtMs+700)))*60}px)`;
+  const rp=seg(ms,C.ring.atMs,C.ring.atMs+C.ring.durMs);
+  $("ring").style.transform=`scale(${0.25+rp*2.1})`; $("ring").style.opacity=(1-rp)*0.9;
+  shards.forEach(s=>{ const p=EASE.easeOutExpo(seg(ms,C.shards.atMs+s.delay,C.shards.atMs+s.delay+C.shards.durMs));
+    s.el.style.transform=`translate(${Math.cos(s.ang)*s.dist*p}px,${Math.sin(s.ang)*s.dist*p+220*p*p}px) rotate(${s.spin*p}deg) scale(${1-p*0.6})`;
+    s.el.style.opacity = p>0&&p<1 ? 1-p : 0; });
+  const fp=seg(ms,C.flash.atMs,C.flash.atMs+C.flash.durMs);
+  $("flash").style.opacity = fp>0&&fp<1 ? C.flash.peak*(1-fp) : 0;
+  $("hudState").innerHTML = "UNDER <b>"+st.underlying+"</b> · "+Math.round(ms)+"ms";
+  $("hudCov").innerHTML = "COVER <b>"+Math.round(st.coverage*100)+"%</b>";
+  $("fill").style.width=(t*100)+"%";
+  return st;
+}
+window.__setProgress = render;
+render(clamp01(parseFloat(q.get("t")||"0")));
+</script></body></html>

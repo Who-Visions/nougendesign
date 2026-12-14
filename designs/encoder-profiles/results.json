@@ -1,0 +1,195 @@
+{
+  "source": "/home/hatch/workspace/your_files/motion-template/demo-meta-fell-over.mp4",
+  "sourceBytes": 5640330,
+  "sourceProbe": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p"
+      }
+    ],
+    "format": {
+      "duration": "6.000000",
+      "size": "5640330",
+      "bit_rate": "7520440"
+    }
+  },
+  "ffmpeg": "ffmpeg version 8.1.2 Copyright (c) 2000-2026 the FFmpeg developers",
+  "profiles": [
+    {
+      "id": "archive-prores",
+      "label": "ARCHIVE \u00b7 ProRes 422 HQ",
+      "encoder": "prores_ks",
+      "kind": "video",
+      "useCase": "Master/archive copy. Intra-frame, edit-friendly, near-lossless; the file you re-cut from, never the file you upload.",
+      "compiledIn": true,
+      "usable": true,
+      "file": "out/archive-prores.mov",
+      "bytes": 131010743,
+      "encodeSeconds": 75.22,
+      "md5": "927e32fa93040e00ce8866ea5ea42f3b",
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "prores",
+            "width": 1920,
+            "height": 1080,
+            "pix_fmt": "yuv422p10le"
+          }
+        ],
+        "format": {
+          "duration": "6.000000",
+          "size": "131010743",
+          "bit_rate": "174680990"
+        }
+      },
+      "ratioVsSource": 23.227,
+      "psnr": "54.653824",
+      "ssim": "0.998183"
+    },
+    {
+      "id": "platform-h264",
+      "label": "PLATFORM \u00b7 H.264",
+      "encoder": "libx264",
+      "kind": "video",
+      "useCase": "YouTube / shorts / social upload. CRF 18 slow is visually transparent for graphics; faststart puts moov first for instant web playback.",
+      "compiledIn": true,
+      "usable": true,
+      "file": "out/platform-h264.mp4",
+      "bytes": 4821642,
+      "encodeSeconds": 62.4,
+      "md5": "1493983d256d0a5133867ea94de38aa4",
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1920,
+            "height": 1080,
+            "pix_fmt": "yuv420p"
+          }
+        ],
+        "format": {
+          "duration": "6.000000",
+          "size": "4821642",
+          "bit_rate": "6428856"
+        }
+      },
+      "ratioVsSource": 0.855,
+      "psnr": "50.311171",
+      "ssim": "0.994898"
+    },
+    {
+      "id": "space-hevc",
+      "label": "SPACE \u00b7 HEVC",
+      "encoder": "libx265",
+      "kind": "video",
+      "useCase": "Space saving where the player supports HEVC (archive shelf, Drive commons). Same perceived quality at a fraction of H.264 size; slower encode, weaker browser support.",
+      "compiledIn": true,
+      "usable": true,
+      "file": "out/space-hevc.mp4",
+      "bytes": 1362230,
+      "encodeSeconds": 86.89,
+      "md5": "41f3c533eb9043f9dd80c504ea789294",
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "hevc",
+            "width": 1920,
+            "height": 1080,
+            "pix_fmt": "yuv420p"
+          }
+        ],
+        "format": {
+          "duration": "6.000000",
+          "size": "1362230",
+          "bit_rate": "1816306"
+        }
+      },
+      "ratioVsSource": 0.242,
+      "psnr": "47.313145",
+      "ssim": "0.990695"
+    },
+    {
+      "id": "alpha-webm",
+      "label": "ALPHA \u00b7 VP9 WebM",
+      "encoder": "libvpx-vp9",
+      "kind": "video",
+      "useCase": "Transparent overlays (lower-thirds, stingers, HUD) composited over other footage. yuva420p carries the alpha plane; check pix_fmt on decode, some players drop it silently.",
+      "compiledIn": true,
+      "usable": true,
+      "file": "out/alpha-webm.webm",
+      "bytes": 1517274,
+      "encodeSeconds": 177.07,
+      "md5": "b3615c5539460c0b6bac1295bd89a0f7",
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "vp9",
+            "width": 1920,
+            "height": 1080,
+            "pix_fmt": "yuv420p"
+          }
+        ],
+        "format": {
+          "duration": "6.000000",
+          "size": "1517274",
+          "bit_rate": "2023032"
+        }
+      },
+      "ratioVsSource": 0.269,
+      "psnr": "37.351245",
+      "ssim": "0.983500"
+    },
+    {
+      "id": "listening-audio",
+      "label": "LISTENING \u00b7 MP3 64k mono",
+      "encoder": "libmp3lame",
+      "kind": "audio",
+      "useCase": "Board listening copies (Unposted Audio). 64k mono 24kHz keeps voice intelligible under the 12MiB board cap; originals stay untouched.",
+      "compiledIn": true,
+      "usable": true,
+      "file": "out/listening-audio.mp3",
+      "bytes": 240621,
+      "encodeSeconds": 0.3,
+      "md5": "216ca61b12b400b6bfc4aad83c680614",
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "mp3",
+            "sample_rate": "24000",
+            "channels": 1
+          }
+        ],
+        "format": {
+          "duration": "30.000000",
+          "size": "240621",
+          "bit_rate": "64165"
+        }
+      }
+    },
+    {
+      "id": "hardware-nvenc",
+      "label": "HARDWARE \u00b7 NVENC H.264",
+      "encoder": "h264_nvenc",
+      "kind": "video",
+      "useCase": "GPU hardware encode for live/long renders where an NVIDIA card exists. On this VM: encoder compiled in, no GPU present \u2014 probed and marked unavailable, not assumed.",
+      "compiledIn": true,
+      "usable": false,
+      "unavailableReason": "[out#0/null @ 0x5c80f6d849c0] Nothing was written into output file, because at least one of its streams received no packets."
+    }
+  ]
+}

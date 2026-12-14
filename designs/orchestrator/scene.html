@@ -1,0 +1,59 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Unbounded;src:url(fonts/Unbounded.ttf)}
+@font-face{font-family:ChakraPetch;src:url(fonts/ChakraPetch-Bold.ttf);font-weight:700}
+@font-face{font-family:ChakraPetch;src:url(fonts/ChakraPetch-SemiBold.ttf);font-weight:600}
+@font-face{font-family:JetBrainsMono;src:url(fonts/JetBrainsMono.ttf)}
+*{margin:0;box-sizing:border-box}body{background:#070907;color:#e8f0e4;font-family:ChakraPetch;overflow:hidden}
+#stage{position:relative;width:100vw;height:100vh;background:radial-gradient(900px 600px at 80% 10%,#12351f,#070907 65%)}
+#hud{position:absolute;top:34px;left:44px;right:44px;display:flex;justify-content:space-between;font-family:JetBrainsMono;font-size:19px;color:#9fd8a8;letter-spacing:2px}
+#title{position:absolute;top:86px;left:44px;font-family:Unbounded;font-size:54px;line-height:1.05}
+#title b{color:#37e07a}#title i{color:#f2c14e;font-style:normal}
+.panel{position:absolute;left:44px;right:44px;top:250px;bottom:110px;background:rgba(10,18,12,.82);border:1px solid #2c5a38;border-radius:18px;padding:34px}
+.row{display:flex;gap:18px}.card{flex:1;background:#0d1710;border:1px solid #2c5a38;border-radius:14px;padding:22px;min-height:150px}
+.card h3{font-size:25px;color:#f2c14e;margin-bottom:10px}.card p{font-size:21px;line-height:1.35;color:#cfe3cf}
+.chip{display:inline-block;border:1px solid #37e07a;color:#9fd8a8;border-radius:999px;padding:7px 14px;margin:22px 6px 0 0;font-family:JetBrainsMono;font-size:17px}
+#pipe{display:flex;gap:8px;margin-top:26px;align-items:center}
+.step{flex:1;text-align:center;font-family:JetBrainsMono;font-size:15px;padding:12px 4px;border:1px solid #2c5a38;border-radius:10px;color:#7fae8a;background:#0a120c}
+.step.on{background:#37e07a;color:#04140a;font-weight:700;border-color:#37e07a}
+.step.done{color:#f2c14e;border-color:#f2c14e}
+.arrow{color:#37e07a;font-size:18px}
+.vertical #pipe{flex-wrap:wrap}.vertical .step{flex:1 1 22%}.vertical .arrow{display:none}
+#ticks{position:absolute;left:44px;right:44px;bottom:44px;display:flex;gap:10px}.tick{flex:1;height:8px;background:#1c3322;border-radius:4px}.tick.on{background:#37e07a}
+body.vertical #title{font-size:52px}.vertical .row{flex-direction:column}.vertical .card{min-height:0;padding:18px}.vertical .card p{font-size:24px}
+</style></head><body><div id="stage">
+<div id="hud"><span>ORCHESTRATOR</span><span id="chap"></span></div>
+<div id="title"></div><div class="panel" id="panel"></div><div id="ticks"></div></div>
+<script>
+const CONFIG={durationMs:18000,fonts:{display:"Unbounded",secondary:"ChakraPetch",mono:"JetBrainsMono"},
+pipeline:["INTAKE","ROUGH","AUDIO","GRADE","GFX","SFX","MUSIC","REVIEW","EXPORT"],
+ops:[
+{id:"01",op:"SYSTEM",title:"A SYSTEM, <b>NOT ONE SKILL</b>",step:0,cards:[["21 skills, one orchestrator","Each step is its own SOP skill. The orchestrator calls them in order — one bloated skill fails."],["Department folders","Project folder = department. Master instructions load every session; each agent its own context."],["Skills scoped to project","Not global. Editing skills load only when editing — context stays clean."]],chips:["BRIDGE SELF-RECONNECTS","NEVER STUCK"]},
+{id:"02",op:"ROUGH CUT",title:"WORD TIMESTAMPS <i>OR IT CLIPS</i>",step:1,cards:[["WhisperX word-level","Cuts land at word boundaries, right first try. Sentence timing means hand-fixing forever."],["Last best take","Outtakes, silences, ums removed by script logic, not waveform guessing."],["Fix, then bake","Manual fix made? Redo the skill so this mistake never happens again."]],chips:["INTAKE: PATH, NOT DRAG-DROP"]},
+{id:"03",op:"AUDIO + GRADE",title:"POLISH IS A <b>PRESET</b>",step:3,cards:[["Audio polish","Amplify + hard limiter calibrated per clip. Enhance pass kills buzz and room."],["Grade preset","Same LUT, saturation, intensity — baked once, applied every time."],["Probe, don't assume","App changed its color flow? Probe the scriptable path, test, then lock."]],chips:["LIMITER -6","ENHANCE OPTIONAL"]},
+{id:"04",op:"GRAPHICS",title:"PLAN \u00b7 BUILD \u00b7 <i>QA</i>",step:4,cards:[["Transparent one layer","HTML graphic rendered with alpha over A-roll. No nested-sequence archaeology."],["Plan before build","Planned from script, built, QA-checked, rebuilt on error — separate skills."],["Captions as graphics","Built layer, not app default captions. Style fully owned."]],chips:["ONE FILE PER GRAPHIC","GLOW+GRAIN+SCANLINES"]},
+{id:"05",op:"SFX + MUSIC",title:"SOUND IS <b>TAUGHT</b>",step:6,cards:[["Placement protocol","Skill knows what each sound is and where it goes. Untaught = junk placement."],["Synth from math","SFX synthesized like an old-school synth. Subtle click per word pop."],["Music under voice","Sits below voice, never overwhelms. Options, not one guess."]],chips:["TEACH IT FIRST","THEN AUTOMATIC"]},
+{id:"06",op:"REVIEW + EXPORT",title:"80\u201390%, THEN <i>YOUR NOTES</i>",step:8,cards:[["Voice-note review","Watch, talk notes at timestamps. One or two revision rounds to done."],["Export once","Researched settings locked in preset. No re-encode, right file first time."],["Bake everything","Reverse-engineer timeline + conversation into preset: next video first-try."]],chips:["HUMAN REVIEW GATE","EXPORT = SKILL"]},
+{id:"07",op:"PRESET",title:"PRESET = <b>TASTE, BAKED</b>",step:8,cards:[["Frame-by-frame replication","Steal a style effect by effect, one at a time, until dialed — then preset it."],["Calculator era","Technical knowledge commoditized. Creativity, taste, effort remain."],["Sell the replacement","Build the dialed preset once; charge for the years it saves."]],chips:["TASTE IS THE MOAT","PRESET PER STYLE"]}
+]};
+window.__config=CONFIG;
+const q=new URLSearchParams(location.search);
+if(q.get('v')==='vertical')document.body.classList.add('vertical');
+const ease=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+function render(t){
+ const n=CONFIG.ops.length, idx=Math.min(n-1,Math.floor(t*n)), local=ease((t*n)-idx);
+ const c=CONFIG.ops[idx];
+ document.getElementById('chap').textContent=c.id+' / 0'+n+' · '+c.op;
+ const title=document.getElementById('title'); title.innerHTML=c.title;
+ title.style.opacity=local; title.style.transform='translateY('+((1-local)*26)+'px)';
+ const panel=document.getElementById('panel');
+ panel.innerHTML='<div class="row">'+c.cards.map((k,i)=>{
+   const a=ease(local*1.4-i*0.18);
+   return '<div class="card" style="opacity:'+a+';transform:translateY('+((1-a)*34)+'px)"><h3>'+k[0]+'</h3><p>'+k[1]+'</p></div>'}).join('')+'</div>'+
+   '<div>'+c.chips.map(x=>'<span class="chip">'+x+'</span>').join('')+'</div>'+
+   '<div id="pipe">'+CONFIG.pipeline.map((st,i)=>'<div class="step '+(i<c.step?'done':i===c.step?'on':'')+'">'+st+'</div>'+(i<CONFIG.pipeline.length-1?'<span class="arrow">\u203a</span>':'')).join('')+'</div>';
+ document.getElementById('ticks').innerHTML=CONFIG.ops.map((_,i)=>'<div class="tick '+(i<=idx?'on':'')+'"></div>').join('');
+}
+window.__setProgress=t=>render(Math.min(1,Math.max(0,t)));
+render(parseFloat(q.get('t')||'0'));
+if(!q.has('clean')&&!q.has('t')){let s=performance.now();(function loop(now){render(((now-s)/CONFIG.durationMs)%1);requestAnimationFrame(loop)})(s)}
+</script></body></html>

@@ -1,0 +1,2 @@
+# Loudness Meter — LUFS dock instrument (Loudness Dock pattern, clean-room)
+Momentary/short-term/integrated LUFS bars, -16 LUFS podcast target line, true peak, LRA. Measured 2026-12-14 ffmpeg ebur128/loudnorm: outage v4 mp3 integrated -24.02 LUFS TP -2.58 LRA 2.90 (8 LU under -16 target — flag); Morning Dec 14 master -21.4 LUFS TP -2.0 LRA 3.5. Series embedded from measured ebur128 samples. Deterministic t, both orientations, render.py --stills-only first.

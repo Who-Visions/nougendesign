@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Document Source — NouGen instrument</title>
+<style>
+@font-face{font-family:"Unbounded";src:url("fonts/Unbounded.ttf");font-weight:200 900}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-SemiBold.ttf");font-weight:600}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-Bold.ttf");font-weight:700}
+@font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono.ttf");font-weight:100 800}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow:hidden;background:#04120a}
+#stage{position:relative;overflow:hidden;background:radial-gradient(1200px 800px at 78% 12%,rgba(23,160,90,.34),transparent 60%),radial-gradient(900px 700px at 8% 92%,rgba(255,176,32,.14),transparent 60%),#04120a;color:#f5f0ff;font-family:"Chakra Petch",sans-serif;perspective:1600px}
+.vol{position:absolute;border-radius:50%;filter:blur(90px);mix-blend-mode:screen;pointer-events:none}
+#floor{position:absolute;left:-30%;right:-30%;bottom:-6%;height:46%;transform:rotateX(64deg);transform-origin:50% 100%;opacity:.45;background:repeating-linear-gradient(90deg,rgba(46,220,140,.34) 0 2px,transparent 2px 120px),repeating-linear-gradient(0deg,rgba(46,220,140,.3) 0 2px,transparent 2px 120px);-webkit-mask-image:linear-gradient(to top,black 50%,transparent 98%);mask-image:linear-gradient(to top,black 50%,transparent 98%)}
+#particles{position:absolute;inset:0}
+#docWrap{position:absolute;transform-style:preserve-3d}
+#docShadow{position:absolute;inset:4% -3% -5% 5%;background:rgba(0,0,0,.62);filter:blur(46px);border-radius:18px}
+.page{position:absolute;inset:0;border-radius:10px;overflow:hidden;background:#fff;backface-visibility:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 30px 80px rgba(0,0,0,.55)}
+.page img{width:100%;height:100%;object-fit:cover;display:block}
+.page .shade{position:absolute;inset:0;background:linear-gradient(105deg,rgba(255,255,255,.20),transparent 42%,rgba(0,0,0,.16));pointer-events:none}
+.hl{position:absolute;background:linear-gradient(90deg,rgba(255,176,32,.62),rgba(255,176,32,.40));border-left:5px solid #ffb020;border-radius:3px;mix-blend-mode:multiply;pointer-events:none;transform-origin:left center}
+#hud{position:absolute;left:64px;top:52px;z-index:9}
+#kicker{font-family:"JetBrains Mono",monospace;font-size:24px;font-weight:700;letter-spacing:.5em;color:#ffb020;text-shadow:0 0 14px rgba(255,176,32,.65)}
+#title{font-family:"Unbounded",sans-serif;font-weight:800;font-size:64px;letter-spacing:.03em;margin-top:14px;text-shadow:2px 0 0 rgba(46,220,140,.5),-2px 0 0 rgba(255,176,32,.4),0 6px 34px rgba(0,0,0,.6)}
+#sub{font-size:27px;color:#b9d8c4;margin-top:10px;letter-spacing:.06em}
+#meta{position:absolute;z-index:9;font-family:"JetBrains Mono",monospace}
+.chip{display:inline-block;padding:10px 18px;margin-right:12px;margin-bottom:10px;border:1px solid rgba(46,220,140,.65);border-radius:999px;background:rgba(6,30,18,.66);backdrop-filter:blur(14px) saturate(135%);font-size:21px;letter-spacing:.14em;color:#dff5e6}
+.chip b{color:#ffb020}
+#dots{position:absolute;z-index:9;display:flex;gap:14px}
+.dot{width:16px;height:16px;border-radius:50%;border:2px solid rgba(46,220,140,.8);background:transparent}
+.dot.on{background:#ffb020;border-color:#ffb020;box-shadow:0 0 16px rgba(255,176,32,.8)}
+#grain{position:absolute;inset:0;pointer-events:none;opacity:.10;mix-blend-mode:overlay}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
+#scrub{position:absolute;left:40px;right:40px;bottom:24px;z-index:20;width:calc(100% - 80px)}
+</style></head><body>
+<div id="stage">
+  <div class="vol" id="volA"></div><div class="vol" id="volB"></div>
+  <div id="floor"></div><canvas id="particles"></canvas>
+  <div id="hud"><div id="kicker"></div><div id="title"></div><div id="sub"></div></div>
+  <div id="docWrap"><div id="docShadow"></div></div>
+  <div id="meta"></div><div id="dots"></div>
+  <canvas id="grain"></canvas><div id="vig"></div>
+  <input id="scrub" type="range" min="0" max="1000" value="0">
+</div>
+<script>
+const CONFIG = {
+  kicker: "DOCUMENT SOURCE",
+  title: "SHOW THE BRIEF",
+  subline: "The page on screen is the receipt",
+  durationMs: 12000,
+  dpi: 200,
+  scrollMode: "page-turn",
+  tiltDeg: { x: 4, y: -7 },
+  pages: [
+    { src: "pages/page-1.png", label: "LEAD + GRAVE",
+      highlight: { x: 0.175, y: 0.272, w: 0.765, h: 0.076 } },
+    { src: "pages/page-2.png", label: "FOUND SET",
+      highlight: { x: 0.175, y: 0.332, w: 0.765, h: 0.076 } },
+    { src: "pages/page-3.png", label: "RECEIPTS",
+      highlight: { x: 0.175, y: 0.140, w: 0.765, h: 0.076 } },
+  ],
+  colors: { bg:"#04120a", accent:"#2edc8c", accent2:"#0b5130", hot:"#ffb020", ink:"#f5f0ff", dim:"#8fb89e" },
+  fonts: { display:"Unbounded", secondary:"Chakra Petch", mono:"JetBrains Mono" },
+};
+window.__config = CONFIG;
+const q = new URLSearchParams(location.search);
+const V = q.has("v"), W = V?1080:1920, H = V?1920:1080;
+const MODE = q.get("mode") || CONFIG.scrollMode;
+const stage = document.getElementById("stage");
+stage.style.width=W+"px"; stage.style.height=H+"px";
+document.body.style.width=W+"px"; document.body.style.height=H+"px";
+if (q.has("clean")) document.getElementById("scrub").style.display="none";
+document.getElementById("kicker").textContent = CONFIG.kicker;
+document.getElementById("title").textContent = CONFIG.title;
+document.getElementById("sub").textContent = CONFIG.subline;
+if (V){ document.getElementById("title").style.fontSize="58px";
+        document.getElementById("hud").style.left="56px"; }
+function rng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0;
+  let x=Math.imul(seed^seed>>>15,1|seed); x=x+Math.imul(x^x>>>7,61|x)^x;
+  return ((x^x>>>14)>>>0)/4294967296; }; }
+const easeOutExpo = x => x>=1?1:1-Math.pow(2,-10*x);
+const easeInOut = x => x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
+const backOut = x => { const c=1.70158; return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2); };
+const clamp01 = x => Math.max(0,Math.min(1,x));
+const seg = (t,a,b) => clamp01((t-a)/(b-a));
+const volA=document.getElementById("volA"), volB=document.getElementById("volB");
+Object.assign(volA.style,{width:"1050px",height:"1050px",left:"-280px",top:"-420px",background:"radial-gradient(circle,#17a05a 0%,transparent 62%)",opacity:.34});
+Object.assign(volB.style,{width:"860px",height:"860px",right:"-300px",top:"6%",background:"radial-gradient(circle,#0b5130 0%,transparent 62%)",opacity:.55});
+const pc=document.getElementById("particles"); pc.width=W; pc.height=H;
+const pctx=pc.getContext("2d"), pr=rng(20261214), parts=[];
+for(let i=0;i<110;i++) parts.push({x:pr(),y:pr(),r:.8+pr()*2.6,s:.25+pr()*.9,ph:pr()*6.28});
+const wrap=document.getElementById("docWrap");
+const docH = V? H*0.62 : H*0.86, docW = docH*0.773;
+const docX = V? (W-docW)/2 : W-docW-150, docY = V? H*0.235 : H*0.07;
+Object.assign(wrap.style,{left:docX+"px",top:docY+"px",width:docW+"px",height:docH+"px"});
+const pageEls = CONFIG.pages.map((p,i)=>{
+  const d=document.createElement("div"); d.className="page";
+  d.innerHTML='<img src="'+p.src+'"><div class="hl"></div><div class="shade"></div>';
+  wrap.appendChild(d);
+  const hl=d.querySelector(".hl"), r=p.highlight;
+  Object.assign(hl.style,{left:r.x*100+"%",top:r.y*100+"%",width:r.w*100+"%",height:r.h*100+"%"});
+  return {el:d, hl};
+});
+const meta=document.getElementById("meta"), dots=document.getElementById("dots");
+CONFIG.pages.forEach(()=>{ const d=document.createElement("div"); d.className="dot"; dots.appendChild(d); });
+if (V){ Object.assign(meta.style,{left:"56px",bottom:"120px",maxWidth:"920px"});
+        Object.assign(dots.style,{left:"56px",bottom:"70px"}); }
+else { Object.assign(meta.style,{left:"64px",bottom:"96px",maxWidth:"760px"});
+       Object.assign(dots.style,{left:"64px",bottom:"52px"}); }
+const gc=document.getElementById("grain"); gc.width=320; gc.height=180;
+gc.style.width=W+"px"; gc.style.height=H+"px";
+const gctx=gc.getContext("2d");
+function grain(t){
+  const r=rng(7000+Math.floor(t*24)), id=gctx.createImageData(gc.width,gc.height);
+  for(let i=0;i<id.data.length;i+=4){ const v=110+r()*90;
+    id.data[i]=v; id.data[i+1]=v; id.data[i+2]=v; id.data[i+3]=255; }
+  gctx.putImageData(id,0,0);
+}
+const N=CONFIG.pages.length, FLIP=0.075;
+function render(t){
+  const ein=backOut(seg(t,0,0.07));
+  const sway=Math.sin(t*Math.PI*2)*1.1;
+  wrap.style.transform=
+    "translateY("+((1-ein)*90)+"px) scale("+(0.92+0.08*ein)+") "+
+    "rotateX("+(CONFIG.tiltDeg.x*(0.4+0.6*ein))+"deg) "+
+    "rotateY("+(CONFIG.tiltDeg.y*ein+sway)+"deg)";
+  wrap.style.opacity=clamp01(ein*1.4);
+  const slot=1/N, idx=Math.min(N-1,Math.floor(t/slot)), local=(t-idx*slot)/slot;
+  const flipping = idx<N-1 && local>1-FLIP/slot;
+  const fp = flipping? easeInOut((local-(1-FLIP/slot))/(FLIP/slot)) : 0;
+  pageEls.forEach((p,i)=>{
+    let show=false, transform="", z=1, opacity=1;
+    if (MODE==="vertical-scroll"){
+      const scroll=easeInOut(seg(t,0.06,0.94))*(N-1);
+      const off=(i-scroll);
+      show=Math.abs(off)<1.05; z=10-Math.abs(Math.round(off))*2;
+      transform="translateY("+(off*102)+"%)";
+      opacity=clamp01(1.15-Math.abs(off));
+    } else if (MODE==="zoom-to-region"){
+      show = i===idx || (flipping && i===idx+1);
+      const r=CONFIG.pages[i].highlight;
+      const zin = i===idx? easeOutExpo(seg(local,0.18,0.55))*(1-seg(local,0.86,1)) : 0;
+      const s=1+zin*1.55;
+      const cx=(r.x+r.w/2)*100, cy=(r.y+r.h/2)*100;
+      transform="scale("+s+") translate("+((50-cx)*zin*0.62)+"%, "+((50-cy)*zin*0.62)+"%)";
+      if (flipping && i===idx) opacity=1-fp;
+      if (flipping && i===idx+1) opacity=fp;
+      z = i===idx? 3:2;
+    } else {
+      if (i===idx){ show=true; z=3;
+        transform=flipping? "rotateY("+(-168*fp)+"deg)":"";
+        p.el.style.transformOrigin="left center";
+        opacity=flipping? 1-seg(fp,0.55,1):1;
+      } else if (flipping && i===idx+1){ show=true; z=2; opacity=seg(fp,0.25,0.8); }
+      else if (i===idx+1 && !flipping){ show=true; z=1; opacity=0; }
+    }
+    p.el.style.display=show?"block":"none";
+    p.el.style.transform=transform; p.el.style.zIndex=z; p.el.style.opacity=opacity;
+    const sweep = i===idx? easeOutExpo(seg(local,0.22,0.62)) : (i<idx?1:0);
+    p.hl.style.transform="scaleX("+sweep+")";
+    p.hl.style.opacity=0.25+0.75*sweep;
+  });
+  const cur=CONFIG.pages[idx];
+  meta.innerHTML=
+    '<span class="chip">PAGE <b>'+(idx+1)+' / '+N+'</b></span>'+
+    '<span class="chip">'+cur.label+'</span>'+
+    '<span class="chip">'+CONFIG.dpi+' DPI</span>'+
+    '<span class="chip">'+MODE.toUpperCase()+'</span>';
+  [...dots.children].forEach((d,i)=>d.classList.toggle("on",i===idx));
+  pctx.clearRect(0,0,W,H);
+  for(const p of parts){
+    const x=((p.x+t*0.012*p.s)%1)*W, y=((p.y+Math.sin(t*6.28+p.ph)*0.006)%1)*H;
+    pctx.beginPath(); pctx.arc(x,y,p.r,0,6.29);
+    pctx.fillStyle="rgba(120,255,190,"+(0.14+0.3*p.s)+")"; pctx.fill();
+  }
+  grain(t);
+  const scrub=document.getElementById("scrub");
+  if (document.activeElement!==scrub) scrub.value=Math.round(t*1000);
+}
+window.__setProgress=t=>render(clamp01(t));
+document.getElementById("scrub").addEventListener("input",e=>render(e.target.value/1000));
+render(clamp01(parseFloat(q.get("t")||"0")));
+</script></body></html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Unbounded;src:url(fonts/Unbounded.ttf)}
+@font-face{font-family:ChakraPetch;src:url(fonts/ChakraPetch-Bold.ttf);font-weight:700}
+@font-face{font-family:ChakraPetch;src:url(fonts/ChakraPetch-SemiBold.ttf);font-weight:600}
+@font-face{font-family:JetBrainsMono;src:url(fonts/JetBrainsMono.ttf)}
+*{margin:0;box-sizing:border-box}body{background:#070907;color:#e8f0e4;font-family:ChakraPetch;overflow:hidden}
+#stage{position:relative;width:100vw;height:100vh;background:radial-gradient(900px 600px at 80% 10%,#12351f,#070907 65%)}
+#hud{position:absolute;top:34px;left:44px;right:44px;display:flex;justify-content:space-between;font-family:JetBrainsMono;font-size:19px;color:#9fd8a8;letter-spacing:2px}
+#title{position:absolute;top:86px;left:44px;font-family:Unbounded;font-size:56px;line-height:1.05}
+#title b{color:#37e07a}#title i{color:#f2c14e;font-style:normal}
+.panel{position:absolute;left:44px;right:44px;top:250px;bottom:110px;background:rgba(10,18,12,.82);border:1px solid #2c5a38;border-radius:18px;padding:34px}
+.row{display:flex;gap:18px}.card{flex:1;background:#0d1710;border:1px solid #2c5a38;border-radius:14px;padding:22px;min-height:150px}
+.card h3{font-size:25px;color:#f2c14e;margin-bottom:10px}.card p{font-size:21px;line-height:1.35;color:#cfe3cf}
+.chip{display:inline-block;border:1px solid #37e07a;color:#9fd8a8;border-radius:999px;padding:7px 14px;margin:22px 6px 0 0;font-family:JetBrainsMono;font-size:17px}
+#ticks{position:absolute;left:44px;right:44px;bottom:44px;display:flex;gap:10px}.tick{flex:1;height:8px;background:#1c3322;border-radius:4px}.tick.on{background:#37e07a}
+body.vertical #title{font-size:52px}.vertical .row{flex-direction:column}.vertical .card{min-height:0;padding:18px}.vertical .card p{font-size:24px}
+</style></head><body><div id="stage">
+<div id="hud"><span>DESIGN LOOP</span><span id="chap"></span></div>
+<div id="title"></div><div class="panel" id="panel"></div><div id="ticks"></div></div>
+<script>
+const CONFIG={durationMs:15000,fonts:{display:"Unbounded",secondary:"ChakraPetch",mono:"JetBrainsMono"},
+ops:[
+{id:"01",op:"REFERENCE",title:"DEFINE <b>AMAZING</b> FIRST",cards:[["Find gorgeous","Search motion graphics where they live. Save references you love — amazing is defined, not vibed."],["Drop the URLs","References + brand guidelines go in together. NPC prompt 'make it cool' is banned."],["Own the mix","Individual styles fuse into one unique style you own and reuse."]]},
+{id:"02",op:"DESIGN LOOP",title:"CRITICS <i>ARGUE</i> UNTIL AGREE",cards:[["Analyze why it works","Spacing, transitions, timing, style — measured from the reference, not guessed."],["Critic panel","Series of critics argue relentlessly, iterate in background, converge on one version."],["Save the style","Named style saved for reuse — pay the loop once, spend it every video."]]},
+{id:"03",op:"SHEETS",title:"CHARACTER + <b>WORLD</b> SHEETS",cards:[["Character sheet","You (and the dog) rendered in the animation style — consistency inside every graphic."],["World sheet","Brand-new world views generated once, reused everywhere. Same world, every scene."],["Image+video gen","A new color palette for the artist — media elevates motion graphics past slop."]]},
+{id:"04",op:"FIVE HACKS",title:"FIVE <i>DESIGN</i> HACKS",cards:[["1 · Second camera","AI 45-degree angle of same clip, placed at script-right moments. No second camera bought."],["2 · Continuous 45s","One-shot motion, keyframes every 5s — continuity mini-takes used to destroy."],["3-4-5 · Swap / last-frame / overlays","Background swap, last-frame portal (eyes off camera), gen overlays show-don't-say, per-item approval, 60s sample before commit."]]},
+{id:"05",op:"COST LANES",title:"DIRECT <b>CHEAP</b>, DELIVER CHEAP",cards:[["Fable directs, Opus delivers","Expensive model delegates menial tasks, parallel lanes. Einstein doesn't mop."],["Library + free tools","Animation library pay-once-reuse. Whisper / ffmpeg / hyperframes free plumbing."],["Cheap draft first","Storyboard photos every 5s, low-res signoff, then max quality. Model price matched per task."]]}]};
+window.__config=CONFIG;
+const q=new URLSearchParams(location.search);
+if(q.get('v')==='vertical')document.body.classList.add('vertical');
+const ease=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+function render(t){
+ const n=CONFIG.ops.length, idx=Math.min(n-1,Math.floor(t*n)), local=ease((t*n)-idx);
+ const c=CONFIG.ops[idx];
+ document.getElementById('chap').textContent=c.id+' / 0'+n+' · '+c.op;
+ const title=document.getElementById('title'); title.innerHTML=c.title;
+ title.style.opacity=local; title.style.transform='translateY('+((1-local)*26)+'px)';
+ const panel=document.getElementById('panel');
+ panel.innerHTML='<div class="row">'+c.cards.map((k,i)=>{
+   const a=ease(local*1.4-i*0.18);
+   return '<div class="card" style="opacity:'+a+';transform:translateY('+((1-a)*34)+'px)"><h3>'+k[0]+'</h3><p>'+k[1]+'</p></div>'}).join('')+'</div>'+
+   (idx===3?'<div><span class="chip">APPROVE EACH ITEM</span><span class="chip">60s SAMPLE FIRST</span><span class="chip">HappyWan claims: candidate, unverified</span></div>':'')+
+   (idx===4?'<div><span class="chip">VOICE EDITING</span><span class="chip">PRICE PER TASK</span><span class="chip">STYLE REUSED = CREDITS SAVED</span></div>':'');
+ document.getElementById('ticks').innerHTML=CONFIG.ops.map((_,i)=>'<div class="tick '+(i<=idx?'on':'')+'"></div>').join('');
+}
+window.__setProgress=t=>render(Math.min(1,Math.max(0,t)));
+render(parseFloat(q.get('t')||'0'));
+if(!q.has('clean')&&!q.has('t')){let s=performance.now();(function loop(now){render(((now-s)/CONFIG.durationMs)%1);requestAnimationFrame(loop)})(s)}
+</script></body></html>

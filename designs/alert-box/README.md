@@ -1,0 +1,2 @@
+# Alert Box — stream alerts instrument (Streamlabs plugin pattern, clean-room)
+CONFIG alerts[] {type follow/sub/donate/raid, name, amount, message, atMs, showMs, cue}; queue serialized never overlapping, spring pop, sound-cue markers. Demo NOU GEN NEWS alerts. Deterministic t, both orientations, render.py --stills-only first. Live feed adapter (Twitch/Streamlabs events) later; instrument is queue/framing.

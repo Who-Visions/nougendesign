@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Countdown Timer — native instrument</title>
+<style>
+  /* Self-hosted fonts only — no CDN at render time. */
+  @font-face { font-family:"Unbounded"; src:url("fonts/Unbounded.ttf") format("truetype"); font-weight:200 900; }
+  @font-face { font-family:"Chakra Petch"; src:url("fonts/ChakraPetch-SemiBold.ttf") format("truetype"); font-weight:600; }
+  @font-face { font-family:"Chakra Petch"; src:url("fonts/ChakraPetch-Bold.ttf") format("truetype"); font-weight:700; }
+  @font-face { font-family:"JetBrains Mono"; src:url("fonts/JetBrainsMono.ttf") format("truetype"); font-weight:100 800; }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { overflow:hidden; background:#050505; }
+  #stage { position:relative; overflow:hidden; font-family:var(--font-secondary),sans-serif;
+           color:var(--ink); background:var(--bg); perspective:1400px; }
+  body:not(.vertical) #stage { width:1920px; height:1080px; }
+  body.vertical #stage { width:1080px; height:1920px; }
+
+  .vol { position:absolute; border-radius:50%; pointer-events:none; }
+  #volA { width:1100px; height:1100px; left:-260px; top:-420px; background:radial-gradient(circle,var(--accent) 0%,transparent 62%); opacity:.34; }
+  #volB { width:900px; height:900px; right:-300px; top:60px; background:radial-gradient(circle,var(--accent2) 0%,transparent 62%); opacity:.5; }
+  #volC { width:640px; height:640px; left:44%; bottom:-420px; background:radial-gradient(circle,var(--hot) 0%,transparent 60%); opacity:.16; }
+
+  #floor { position:absolute; left:-420px; right:-420px; bottom:-40px; height:560px;
+           transform:rotateX(64deg); transform-origin:50% 100%;
+           background:
+             repeating-linear-gradient(90deg, color-mix(in srgb,var(--accent) 34%,transparent) 0 2px, transparent 2px 120px),
+             repeating-linear-gradient(0deg,  color-mix(in srgb,var(--accent) 30%,transparent) 0 2px, transparent 2px 120px);
+           -webkit-mask-image:linear-gradient(to top, black 55%, transparent 98%);
+                   mask-image:linear-gradient(to top, black 55%, transparent 98%); opacity:.5; }
+  #horizon { position:absolute; left:0; right:0; height:3px;
+             background:linear-gradient(90deg,transparent,var(--accent) 30%,var(--hot) 52%,var(--accent) 72%,transparent);
+             filter:blur(1px); opacity:.85; }
+  body:not(.vertical) #horizon { bottom:342px; }
+  body.vertical #horizon { bottom:520px; }
+  #horizonGlow { position:absolute; left:0; right:0; height:90px;
+             background:linear-gradient(to top,transparent,color-mix(in srgb,var(--accent) 22%,transparent),transparent); }
+  body:not(.vertical) #horizonGlow { bottom:300px; }
+  body.vertical #horizonGlow { bottom:478px; }
+
+  #particles { position:absolute; inset:0; }
+  #sweep { position:absolute; top:0; bottom:0; width:190px; z-index:15; pointer-events:none;
+          background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 13%,transparent),transparent); }
+
+  #layout { position:absolute; z-index:10; display:flex; }
+  body:not(.vertical) #layout { left:150px; top:196px; width:1620px; height:700px; gap:44px; }
+  body.vertical #layout { left:80px; top:210px; width:920px; height:1460px; flex-direction:column; gap:40px; }
+
+  .cardWrap { position:relative; transform-style:preserve-3d; }
+  body:not(.vertical) #heroWrap { width:1080px; height:700px; }
+  body.vertical #heroWrap { width:920px; height:900px; }
+  #sideCol { display:flex; flex-direction:column; gap:44px; flex:1; }
+  body.vertical #sideCol { gap:40px; }
+  .sideWrap { flex:1; position:relative; }
+
+  .panelGlow { position:absolute; border-radius:50%; pointer-events:none; }
+  .panel { position:absolute; inset:0; border-radius:26px;
+           background:linear-gradient(135deg, rgba(14,36,22,.88), rgba(5,16,10,.82) 45%, rgba(14,36,22,.86));
+           border:1px solid rgba(255,255,255,.22);
+           box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -30px 60px rgba(0,0,0,.35), 0 40px 90px rgba(0,0,0,.55);
+           overflow:hidden; }
+  .panel::before { content:""; position:absolute; left:26px; right:26px; top:0; height:2px; border-radius:2px;
+           background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent); }
+  .bracket { position:absolute; width:44px; height:44px; border:3px solid var(--accent); z-index:6;
+             filter:drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 18px color-mix(in srgb,var(--accent) 55%,transparent)); }
+  .bracket.tl{left:-16px;top:-16px;border-right:none;border-bottom:none;border-radius:10px 0 0 0}
+  .bracket.tr{right:-16px;top:-16px;border-left:none;border-bottom:none;border-radius:0 10px 0 0}
+  .bracket.bl{left:-16px;bottom:-16px;border-right:none;border-top:none;border-radius:0 0 0 10px}
+  .bracket.br{right:-16px;bottom:-16px;border-left:none;border-top:none;border-radius:0 0 10px 0}
+
+  .timerInner { position:absolute; inset:0; padding:52px 60px; display:flex; flex-direction:column; }
+  .sideWrap .timerInner { padding:40px 44px; }
+  .tLabel { font-family:var(--font-mono),monospace; font-weight:700; letter-spacing:.42em;
+            color:var(--hot); white-space:nowrap;
+            text-shadow:0 0 14px color-mix(in srgb,var(--hot) 65%,transparent); }
+  #heroWrap .tLabel { font-size:30px; }
+  .sideWrap .tLabel { font-size:23px; }
+  .tRule { height:2px; margin-top:20px; transform-origin:left center;
+           background:linear-gradient(90deg,var(--hot),transparent);
+           box-shadow:0 0 10px color-mix(in srgb,var(--hot) 60%,transparent); }
+  .tMode { font-family:var(--font-mono),monospace; font-size:17px; letter-spacing:.3em;
+           color:var(--dim); margin-top:16px; white-space:nowrap; }
+  .tMode b { color:var(--accent); }
+
+  .digits { display:flex; align-items:center; flex:1; font-family:var(--font-mono),monospace;
+            font-weight:800; color:var(--ink); white-space:nowrap; }
+  #heroWrap .digits { font-size:158px; letter-spacing:.01em; }
+  body.vertical #heroWrap .digits { font-size:128px; }
+  .sideWrap .digits { font-size:63px; }
+  .cell { display:inline-block; position:relative; text-align:center; will-change:transform,opacity; }
+  .cell.sep { opacity:.55; }
+  .digits .cell { text-shadow:2px 0 0 color-mix(in srgb,var(--accent) 45%,transparent),
+                               -2px 0 0 color-mix(in srgb,var(--hot) 35%,transparent),
+                               0 6px 34px rgba(0,0,0,.6); }
+
+  .tFoot { display:flex; align-items:center; gap:22px; font-family:var(--font-mono),monospace;
+           font-size:18px; letter-spacing:.26em; color:var(--dim); white-space:nowrap; }
+  .tBar { flex:1; height:8px; border-radius:4px; overflow:hidden;
+          background:rgba(255,255,255,.10); border:1px solid color-mix(in srgb,var(--accent) 40%,transparent); }
+  .tBarFill { height:100%; transform-origin:left center;
+          background:linear-gradient(90deg,var(--accent),var(--hot));
+          box-shadow:0 0 16px color-mix(in srgb,var(--accent) 70%,transparent); }
+
+  #ringSvg { position:absolute; right:30px; top:96px; width:300px; height:300px; opacity:.75; }
+  body.vertical #ringSvg { right:20px; top:150px; width:360px; height:360px; }
+
+  #liveCard { position:absolute; inset:0; z-index:8; display:flex; flex-direction:column;
+              align-items:flex-start; justify-content:center; padding:60px;
+              background:linear-gradient(135deg, rgba(16,52,30,.94), rgba(4,12,8,.96) 55%, rgba(64,44,8,.94));
+              opacity:0; pointer-events:none; }
+  #liveKicker { font-family:var(--font-mono),monospace; font-size:26px; font-weight:700;
+                letter-spacing:.52em; color:var(--hot); }
+  #liveTitle { font-family:var(--font-display),sans-serif; font-weight:800; font-size:118px;
+               line-height:1.05; letter-spacing:.04em; color:var(--ink); margin-top:26px;
+               text-shadow:0 0 34px color-mix(in srgb,var(--accent) 65%,transparent), 0 6px 34px rgba(0,0,0,.6); }
+  body.vertical #liveTitle { font-size:96px; }
+  #liveSub { font-family:var(--font-mono),monospace; font-size:22px; letter-spacing:.3em;
+             color:var(--dim); margin-top:30px; }
+  .zeroFlash { position:absolute; inset:0; z-index:9; background:var(--ink); opacity:0; pointer-events:none; }
+  .zeroMsg { position:absolute; left:60px; right:60px; bottom:118px; z-index:8;
+             font-family:var(--font-mono),monospace; font-size:26px; font-weight:700;
+             letter-spacing:.34em; color:var(--hot); opacity:0; white-space:nowrap;
+             text-shadow:0 0 18px color-mix(in srgb,var(--hot) 70%,transparent); }
+
+  .hudLabel { position:absolute; font-family:var(--font-mono),monospace; font-size:16px; font-weight:600;
+          letter-spacing:.28em; color:var(--dim); white-space:nowrap; z-index:20; }
+  .hudLabel b { color:var(--accent); font-weight:700; }
+  #topbar { position:absolute; left:0; right:0; top:0; height:64px; z-index:30;
+          display:flex; align-items:center; gap:34px; padding:0 44px;
+          font-family:var(--font-mono),monospace; font-size:19px; letter-spacing:.22em; color:var(--dim);
+          border-bottom:1px solid color-mix(in srgb,var(--accent) 30%,transparent);
+          background:linear-gradient(to bottom,rgba(0,0,0,.45),transparent); }
+  #recDot { width:15px; height:15px; border-radius:50%; background:var(--hot);
+          box-shadow:0 0 12px var(--hot),0 0 30px color-mix(in srgb,var(--hot) 60%,transparent); }
+  #topbar .spacer{flex:1}
+  .rail { position:absolute; top:120px; bottom:120px; width:44px; z-index:30;
+          font-family:var(--font-mono),monospace; font-size:17px; letter-spacing:.3em; color:var(--dim);
+          writing-mode:vertical-rl; display:flex; align-items:center; justify-content:space-between; }
+  #railL{left:26px} #railR{right:26px; transform:rotate(180deg)}
+  #tickStrip { position:absolute; left:110px; right:110px; bottom:42px; height:26px; z-index:30;
+          background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--accent) 55%,transparent) 0 2px,transparent 2px 34px);
+          -webkit-mask-image:linear-gradient(to top,black,transparent); mask-image:linear-gradient(to top,black,transparent); opacity:.7; }
+  #tickHead { position:absolute; bottom:36px; width:3px; height:40px; background:var(--hot); z-index:31;
+          box-shadow:0 0 12px var(--hot); }
+  .frameBracket { position:absolute; width:58px; height:58px; z-index:32;
+          border:2px solid color-mix(in srgb,var(--ink) 55%,transparent); }
+  .frameBracket.tl{left:22px;top:22px;border-right:none;border-bottom:none}
+  .frameBracket.tr{right:22px;top:22px;border-left:none;border-bottom:none}
+  .frameBracket.bl{left:22px;bottom:22px;border-right:none;border-top:none}
+  .frameBracket.br{right:22px;bottom:22px;border-left:none;border-top:none}
+
+  #scanlines { position:absolute; inset:0; z-index:40; pointer-events:none; opacity:.08;
+          background:repeating-linear-gradient(0deg,rgba(0,0,0,.85) 0 1px,transparent 1px 4px); }
+  #vignette { position:absolute; inset:0; z-index:41; pointer-events:none;
+          background:radial-gradient(ellipse at 50% 46%,transparent 52%,rgba(0,0,0,.62) 100%); }
+  #grain { position:absolute; inset:0; z-index:42; pointer-events:none;
+          opacity:.04; image-rendering:pixelated; }
+  #scrub { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); z-index:60; width:720px; accent-color:#888; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="vol" id="volA"></div><div class="vol" id="volB"></div><div class="vol" id="volC"></div>
+  <div id="floor"></div><div id="horizonGlow"></div><div id="horizon"></div>
+  <canvas id="particles"></canvas>
+  <div id="sweep"></div>
+
+  <div id="layout">
+    <div class="cardWrap" id="heroWrap"></div>
+    <div id="sideCol"></div>
+  </div>
+
+  <div class="hudLabel" id="hud1"><b>01</b> DRIFT-FREE T</div>
+  <div class="hudLabel" id="hud2"><b>02</b> FLIP DIGITS</div>
+  <div class="hudLabel" id="hud3"><b>03</b> TRIM RING</div>
+  <div class="hudLabel" id="hud4"><b>04</b> ZERO ACTION</div>
+
+  <div id="topbar">
+    <div id="recDot"></div><div id="tbLeft">SCENE / COUNTDOWN TIMER</div>
+    <div class="spacer"></div><div id="tbMid">T+0.00S</div><div id="tbRight">1920×1080 · 24FPS</div>
+  </div>
+  <div class="rail" id="railL"><span id="railL1">DRIFT 0MS</span><span id="railL2">SCAN 000%</span></div>
+  <div class="rail" id="railR"><span id="railR1">FRAME 000</span><span id="railR2">PURE F(T)</span></div>
+  <div id="tickStrip"></div><div id="tickHead"></div>
+  <div class="frameBracket tl"></div><div class="frameBracket tr"></div>
+  <div class="frameBracket bl"></div><div class="frameBracket br"></div>
+
+  <div id="scanlines"></div><div id="vignette"></div>
+  <canvas id="grain" width="480" height="270"></canvas>
+  <input id="scrub" type="range" min="0" max="1000" value="0">
+</div>
+
+<script>
+"use strict";
+/* ================================================================
+   CONFIG — the ONLY customization step.
+   Absorbed clean-room from the OBS Ashmanix Countdown Timer pattern:
+   multiple timers count up/down, message or scene-switch at zero.
+   Native difference: every value is DERIVED from scene t by exact
+   arithmetic — nothing accumulates, so seconds can never skip and
+   drift is zero by construction.
+
+   timers[]: { label, mode:"count-down"|"count-up", durationMs,
+               startOffsetMs, format, zeroAction, zeroMessage }
+     durationMs    count-down: total span; count-up: cap (0 = no cap)
+     startOffsetMs how far into the timer the scene starts
+     format        tokens {hh} {mm} {ss} {mmm} (zero-padded);
+                   literal text passes through
+     zeroAction    "scene-switch" | "message" | null
+     zeroMessage   card/message text at zero
+   ================================================================ */
+const CONFIG = {
+  kicker: "NOU GEN NEWS",
+  timers: [
+    { label:"MORNING EDITION AIRS IN", mode:"count-down",
+      durationMs:20000, startOffsetMs:9000, format:"{hh}:{mm}:{ss}",
+      zeroAction:"scene-switch", zeroMessage:"WE'RE LIVE",
+      zeroSub:"MORNING EDITION · G20 AT DORAL" },
+    { label:"ON AIR", mode:"count-up",
+      durationMs:0, startOffsetMs:3723000, format:"{hh}:{mm}:{ss}",
+      zeroAction:null, zeroMessage:"" },
+    { label:"SHORT / 90S", mode:"count-down",
+      durationMs:90000, startOffsetMs:0, format:"{mm}:{ss}.{mmm}",
+      zeroAction:"message", zeroMessage:"SHORT COMPLETE" }
+  ],
+  colors: { bg:"#040705", accent:"#22C55E", accent2:"#14532D",
+            hot:"#FFB020", ink:"#FFF8E7", dim:"#7A8B7D" },
+  fonts: { display:"Unbounded", secondary:"Chakra Petch", mono:"JetBrains Mono" },
+  durationMs: 12000,
+  particleCount: 110
+};
+
+/* ---------- timer math: pure, exact, drift-free ---------- */
+const TimerMath = {
+  valueMs(timer, sceneMs){
+    const pos = timer.startOffsetMs + sceneMs;
+    if (timer.mode === "count-down") return Math.max(0, timer.durationMs - pos);
+    return timer.durationMs > 0 ? Math.min(timer.durationMs, pos) : pos;
+  },
+  zeroSceneMs(timer){
+    if (timer.mode === "count-down") return timer.durationMs - timer.startOffsetMs;
+    return timer.durationMs > 0 ? timer.durationMs - timer.startOffsetMs : null;
+  },
+  atZero(timer, sceneMs){
+    const z = this.zeroSceneMs(timer);
+    return z !== null && sceneMs >= z;
+  },
+  progress(timer, sceneMs){
+    if (!timer.durationMs) return (sceneMs % 60000) / 60000;
+    const pos = timer.startOffsetMs + sceneMs;
+    return Math.max(0, Math.min(1, pos / timer.durationMs));
+  },
+  formatMs(ms, format){
+    ms = Math.max(0, Math.round(ms));
+    const p2 = n => String(n).padStart(2,"0");
+    return format
+      .replace(/\{hh\}/g,  p2(Math.floor(ms/3600000)))
+      .replace(/\{mm\}/g,  p2(Math.floor(ms/60000)%60))
+      .replace(/\{ss\}/g,  p2(Math.floor(ms/1000)%60))
+      .replace(/\{mmm\}/g, String(ms%1000).padStart(3,"0"));
+  },
+  cells(format){
+    /* unit = ms per token unit, mod = token wrap (mm/ss wrap at 60),
+       k = decimal position inside the token, place = ms between
+       changes of this digit (drives flip timing) */
+    const toks = { "{hh}":{unit:3600000,mod:100,digits:2},
+                   "{mm}":{unit:60000,mod:60,digits:2},
+                   "{ss}":{unit:1000,mod:60,digits:2},
+                   "{mmm}":{unit:1,mod:1000,digits:3} };
+    const out = []; let i = 0;
+    while (i < format.length){
+      const tok = Object.keys(toks).find(t=>format.startsWith(t,i));
+      if (tok){ const d=toks[tok];
+        for (let k=d.digits-1;k>=0;k--)
+          out.push({place:d.unit*Math.pow(10,k), unit:d.unit, mod:d.mod, k});
+        i += tok.length; }
+      else { out.push({place:null, ch:format[i]}); i++; }
+    }
+    return out;
+  },
+  digitAt(valueMs, cell){
+    const unitVal = Math.floor(valueMs/cell.unit) % cell.mod;
+    return Math.floor(unitVal/Math.pow(10,cell.k)) % 10;
+  },
+  /* full digit string from cells — must equal formatMs exactly */
+  cellsString(timer, sceneMs){
+    const v=Math.round(this.valueMs(timer,sceneMs));
+    return this.cells(timer.format)
+      .map(c=>c.place===null?c.ch:String(this.digitAt(v,c))).join("");
+  },
+  sinceChangeMs(timer, sceneMs, place){
+    const v = this.valueMs(timer, sceneMs);
+    if (timer.mode === "count-down"){
+      if (v === 0) return sceneMs - this.zeroSceneMs(timer);
+      return (place - (v % place)) % place;
+    }
+    return v % place;
+  }
+};
+window.__timerMath = TimerMath;
+
+/* seeded RNG — no Math.random in render path */
+function mulberry32(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0;
+  let x=Math.imul(seed^seed>>>15,1|seed); x=x+Math.imul(x^x>>>7,61|x)^x;
+  return ((x^x>>>14)>>>0)/4294967296; }; }
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+
+const EASE = {
+  "ease-out-expo": t => t>=1?1:1-Math.pow(2,-10*t),
+  "back-out":      t => { const c=1.70158; return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2); },
+  "ease-in-out":   t => t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,
+  "spring":        t => t>=1?1:1-Math.exp(-5.2*t)*Math.cos(9.5*t)
+};
+const wiggle = (t,freq,amp,seed)=> Math.sin(t*freq*6.28318+seed*17.31)*amp
+                                  + Math.sin(t*freq*15.7+seed*41.7)*amp*0.35;
+const loopPulse = (t,cycles)=> 0.5+0.5*Math.sin(t*cycles*6.28318-1.5708);
+
+const q = new URLSearchParams(location.search);
+const VERTICAL = q.get("v") === "vertical";
+if (VERTICAL) document.body.classList.add("vertical");
+const W = VERTICAL ? 1080 : 1920, H = VERTICAL ? 1920 : 1080;
+
+const stage=document.getElementById("stage"), C=CONFIG.colors;
+for (const [k,v] of Object.entries({bg:C.bg,accent:C.accent,accent2:C.accent2,hot:C.hot,ink:C.ink,dim:C.dim}))
+  stage.style.setProperty("--"+k,v);
+stage.style.setProperty("--font-display",'"'+CONFIG.fonts.display+'"');
+stage.style.setProperty("--font-secondary",'"'+CONFIG.fonts.secondary+'"');
+stage.style.setProperty("--font-mono",'"'+CONFIG.fonts.mono+'"');
+document.getElementById("tbRight").textContent = W+"×"+H+" · 24FPS";
+document.getElementById("tbLeft").textContent = "SCENE / "+CONFIG.kicker+" COUNTDOWN";
+
+const hudPos = VERTICAL
+  ? {hud1:[96,150], hud2:[700,150], hud3:[96,1146], hud4:[700,1146]}
+  : {hud1:[166,150], hud2:[760,150], hud3:[1266,150], hud4:[1520,150]};
+for (const [id,[x,y]] of Object.entries(hudPos)){
+  const el=document.getElementById(id); el.style.left=x+"px"; el.style.top=y+"px"; }
+
+const $=id=>document.getElementById(id);
+function buildCard(timer, idx){
+  const wrap = idx===0 ? $("heroWrap") : document.createElement("div");
+  if (idx>0){ wrap.className="sideWrap"; $("sideCol").appendChild(wrap); }
+  let glows="";
+  for (let i=0;i<4;i++) glows += '<div class="panelGlow"></div>';
+  wrap.innerHTML = glows +
+    '<div class="panel">' +
+      (idx===0 ? '<svg id="ringSvg" viewBox="0 0 430 430" fill="none">' +
+        '<circle cx="215" cy="215" r="196" stroke="'+C.dim+'" stroke-width="2" stroke-dasharray="4 12" opacity=".55"/>' +
+        '<circle id="ringTrim" cx="215" cy="215" r="176" stroke="'+C.hot+'" stroke-width="7" stroke-linecap="round" ' +
+          'transform="rotate(-90 215 215)"/>' +
+        '<circle id="ringDot" r="10" fill="'+C.hot+'"/></svg>' : '') +
+      '<div class="timerInner">' +
+        '<div class="tLabel"></div><div class="tRule"></div>' +
+        '<div class="tMode"></div>' +
+        '<div class="digits"></div>' +
+        '<div class="tFoot"><span class="tState"></span><div class="tBar"><div class="tBarFill"></div></div><span class="tPct"></span></div>' +
+      '</div>' +
+      (timer.zeroAction==="scene-switch"
+        ? '<div id="liveCard"><div id="liveKicker"></div><div id="liveTitle"></div><div id="liveSub"></div></div>'
+        : '') +
+      (timer.zeroAction==="message" ? '<div class="zeroMsg"></div>' : '') +
+      '<div class="zeroFlash"></div>' +
+    '</div>' +
+    '<div class="bracket tl"></div><div class="bracket tr"></div>' +
+    '<div class="bracket bl"></div><div class="bracket br"></div>';
+  const card = {
+    timer, wrap,
+    label: wrap.querySelector(".tLabel"), rule: wrap.querySelector(".tRule"),
+    mode: wrap.querySelector(".tMode"), digits: wrap.querySelector(".digits"),
+    inner: wrap.querySelector(".timerInner"),
+    state: wrap.querySelector(".tState"), barFill: wrap.querySelector(".tBarFill"),
+    pct: wrap.querySelector(".tPct"), flash: wrap.querySelector(".zeroFlash"),
+    glows: [...wrap.querySelectorAll(".panelGlow")],
+    cells: TimerMath.cells(timer.format), cellEls: []
+  };
+  card.label.textContent = timer.label;
+  card.mode.innerHTML = "<b>"+(timer.mode==="count-down"?"▼ COUNT DOWN":"▲ COUNT UP")+"</b> · DRIFT 0MS";
+  for (const c of card.cells){
+    const s=document.createElement("span");
+    s.className="cell"+(c.place===null?" sep":"");
+    s.textContent = c.place===null ? c.ch : "0";
+    card.digits.appendChild(s); card.cellEls.push(s);
+  }
+  if (timer.zeroAction==="scene-switch"){
+    wrap.querySelector("#liveKicker").textContent = CONFIG.kicker+" · ZERO REACHED";
+    wrap.querySelector("#liveTitle").textContent = timer.zeroMessage;
+    wrap.querySelector("#liveSub").textContent = timer.zeroSub || "";
+    card.live = wrap.querySelector("#liveCard");
+  }
+  if (timer.zeroAction==="message"){
+    card.zeroMsg = wrap.querySelector(".zeroMsg");
+    card.zeroMsg.textContent = "● "+timer.zeroMessage;
+  }
+  return card;
+}
+const cards = CONFIG.timers.map(buildCard);
+const RING_LEN = 2*Math.PI*176;
+const ringTrim = $("ringTrim"), ringDot = $("ringDot");
+if (ringTrim) ringTrim.style.strokeDasharray = RING_LEN;
+
+const rng=mulberry32(20261214), particles=[];
+for(let i=0;i<CONFIG.particleCount;i++) particles.push({
+  x:rng()*W, y:rng()*H, z:0.25+rng()*0.75, ph:rng()*6.283, sp:0.4+rng()*1.1,
+  hot:rng()<0.14 });
+const pCan=$("particles"); pCan.width=W; pCan.height=H;
+const pctx=pCan.getContext("2d");
+const gCan=$("grain"); gCan.style.width=W+"px"; gCan.style.height=H+"px";
+const gctx=gCan.getContext("2d");
+const grainTiles=[];
+
+/* render(t): pure function of t; every timer value is exact
+   arithmetic on sceneMs — no accumulation anywhere. */
+function render(t){
+  t=clamp(t,0,1);
+  const sceneMs = t*CONFIG.durationMs;
+
+  $("volA").style.transform="translate("+wiggle(t,.5,70,1)+"px,"+wiggle(t,.4,50,2)+"px) scale("+(1+.07*loopPulse(t,1))+")";
+  $("volB").style.transform="translate("+wiggle(t,.45,60,3)+"px,"+wiggle(t,.55,44,4)+"px) scale("+(1+.06*loopPulse(t,1.3))+")";
+  $("volC").style.opacity=.10+.10*loopPulse(t,2);
+  $("floor").style.backgroundPosition="0 0, 0 "+(-t*480)+"px";
+  $("horizon").style.opacity=.6+.4*loopPulse(t,2);
+  $("sweep").style.left=lerp(-220,W+40,EASE["ease-in-out"](t))+"px";
+
+  pctx.clearRect(0,0,W,H);
+  for(const p of particles){
+    const x=((p.x + t*90*p.z*p.sp + wiggle(t,.7,9,p.ph))%W+W)%W;
+    const y=p.y - t*130*p.z + Math.sin(t*6.283*p.sp+p.ph)*14;
+    const yy=((y%H)+H)%H, r=1.1+3.4*p.z;
+    pctx.globalAlpha=.16+.62*p.z*(0.6+0.4*loopPulse(t+p.ph,1.5));
+    pctx.fillStyle=p.hot?C.hot:C.accent;
+    pctx.beginPath(); pctx.arc(x,yy,r,0,6.28318); pctx.fill(); }
+  pctx.globalAlpha=1;
+
+  cards.forEach((card,idx)=>{
+    const timer=card.timer;
+    const value = Math.round(TimerMath.valueMs(timer, sceneMs));
+    const zeroMs = TimerMath.zeroSceneMs(timer);
+    const atZero = TimerMath.atZero(timer, sceneMs);
+    const final10 = timer.mode==="count-down" && !atZero && value<=10000;
+    const hotAmt = final10 ? clamp((10000-value)/10000,0,1) : 0;
+
+    const pe=EASE["back-out"](seg(t, idx*.07, idx*.07+.3));
+    const floatY=wiggle(t,.8,5,7+idx), floatR=wiggle(t,.6,.14,8+idx);
+    /* heartbeat phase locked to the second boundary of the
+       remaining value itself — derived, never accumulated */
+    const beat = final10 ? Math.exp(-((value%1000)/1000)*5.5) : 0;
+    const heartScale = 1 + 0.022*hotAmt*beat;
+    card.wrap.style.transform=
+      "translate("+lerp(-70,0,pe)+"px,"+(lerp(60,0,pe)+floatY)+"px) scale("+(lerp(.92,1,pe)*heartScale)+") rotateY("+(lerp(-8,0,pe)+floatR)+"deg)";
+    card.wrap.style.opacity=clamp(seg(t,idx*.07,idx*.07+.14)*1.6,0,1);
+    card.glows.forEach((g,i)=>{ const inset=[-40,-110,-200,-320][i], op=[.30,.085,.021,.006][i];
+      const col = final10 ? C.hot : C.accent;
+      g.style.inset=inset+"px";
+      g.style.background="radial-gradient(ellipse at 50% 50%, "+col+" 0%, transparent 65%)";
+      g.style.opacity=op*(0.75+0.45*loopPulse(t,1.6))*(1+0.8*hotAmt*beat); });
+
+    const ke=EASE["ease-out-expo"](seg(t,.06+idx*.07,.34+idx*.07));
+    card.label.style.opacity=ke;
+    card.label.style.transform="translateX("+lerp(-30,0,ke)+"px)";
+    card.rule.style.transform="scaleX("+ke+")";
+    card.mode.style.opacity=ke;
+
+    card.cells.forEach((c,i)=>{
+      if (c.place===null) return;
+      const el=card.cellEls[i];
+      const cur=TimerMath.digitAt(value,c);
+      const since=TimerMath.sinceChangeMs(timer,sceneMs,c.place);
+      const flipWin=c.place>=1000 ? Math.min(320, c.place*0.92) : 0; /* sub-second digits swap, never flip */
+      const fp=flipWin>0 ? clamp(since/flipWin,0,1) : 1;
+      const prev = timer.mode==="count-down" ? (cur+1)%10 : (cur+9)%10;
+      const showPrev = fp<0.5 && since>0 && !atZero;
+      el.textContent = String(showPrev?prev:cur);
+      const sp=EASE["spring"](fp);
+      const flip = fp>=1 ? 0 : (1-sp);
+      el.style.transform="rotateX("+(flip*82)+"deg) translateY("+(flip*-10)+"px) scale("+(1+0.10*flip)+")";
+      el.style.opacity=clamp(seg(t,.02+idx*.05,.16+idx*.05)*2,0,1);
+      el.style.color = final10 ? C.hot : C.ink;
+    });
+
+    const prog=TimerMath.progress(timer,sceneMs);
+    card.barFill.style.transform="scaleX("+prog+")";
+    card.pct.textContent=String(Math.round(prog*100)).padStart(3,"0")+"%";
+    card.state.textContent = atZero ? "● ZERO" :
+      final10 ? "● FINAL "+Math.ceil(value/1000)+"S" :
+      timer.mode==="count-down" ? "● COUNTING" : "● ELAPSED";
+    card.state.style.color = (atZero||final10) ? C.hot : C.dim;
+
+    if (idx===0 && ringTrim){
+      ringTrim.style.strokeDashoffset=RING_LEN*(1-prog);
+      ringTrim.setAttribute("stroke", final10?C.hot:C.accent);
+      const a=-Math.PI/2 + prog*6.28318;
+      ringDot.setAttribute("cx",215+Math.cos(a)*176);
+      ringDot.setAttribute("cy",215+Math.sin(a)*176);
+      ringDot.setAttribute("fill", final10?C.hot:C.accent);
+    }
+
+    if (zeroMs!==null && sceneMs>=zeroMs)
+      card.flash.style.opacity=0.55*Math.exp(-(sceneMs-zeroMs)/170);
+    else card.flash.style.opacity=0;
+
+    if (card.live){
+      const lt = zeroMs!==null ? seg(sceneMs, zeroMs, zeroMs+650) : 0;
+      const e=EASE["back-out"](lt);
+      card.live.style.opacity=clamp(lt*1.8,0,1);
+      card.inner.style.opacity=1-clamp(lt*1.8,0,1);
+      card.live.style.transform="translateY("+lerp(90,0,e)+"px) scale("+lerp(.94,1,e)+")";
+    }
+    if (card.zeroMsg){
+      const lt = zeroMs!==null ? seg(sceneMs, zeroMs, zeroMs+500) : 0;
+      card.zeroMsg.style.opacity=clamp(lt*2,0,1)*(0.72+0.28*loopPulse(t,3));
+      card.zeroMsg.style.transform="translateY("+lerp(24,0,EASE["back-out"](lt))+"px)";
+    }
+  });
+
+  $("tbMid").textContent="T+"+(sceneMs/1000).toFixed(2)+"S";
+  $("railL2").textContent="SCAN "+String(Math.round(t*100)).padStart(3,"0")+"%";
+  $("railR1").textContent="FRAME "+String(Math.round(t*CONFIG.durationMs/1000*24)).padStart(3,"0");
+  $("recDot").style.opacity=.35+.65*loopPulse(t,3);
+  $("tickHead").style.left=lerp(110,W-110,t)+"px";
+
+  const frame=Math.round(t*CONFIG.durationMs/1000*24);
+  if(!grainTiles.length) for(let k=0;k<12;k++){
+    const img=gctx.createImageData(480,270), d=img.data, grng=mulberry32(991+k*131);
+    for(let i=0;i<d.length;i+=4){ const v=(grng()*255)|0;
+      d[i]=d[i+1]=d[i+2]=v; d[i+3]=255; }
+    grainTiles.push(img); }
+  gctx.putImageData(grainTiles[frame%12],0,0);
+}
+
+let manual=false;
+window.__setProgress=t=>{ manual=true; render(t);
+  const s=$("scrub"); if(s) s.value=Math.round(clamp(t,0,1)*1000); };
+if(q.has("clean")) $("scrub").remove();
+if(q.has("t")){ window.__setProgress(parseFloat(q.get("t"))||0); }
+else { render(0);
+  const t0=performance.now();
+  (function loop(now){ if(!manual){ const t=((now-t0)%(CONFIG.durationMs+900))/CONFIG.durationMs;
+      render(clamp(t,0,1)); const s=$("scrub"); if(s) s.value=Math.round(clamp(t,0,1)*1000); }
+    requestAnimationFrame(loop); })(t0);
+  const s=$("scrub"); if(s) s.addEventListener("input",()=>window.__setProgress(s.value/1000)); }
+window.__config=CONFIG;
+</script>
+</body>
+</html>

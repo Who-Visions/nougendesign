@@ -1,0 +1,2 @@
+# Storyboard Review — comment-per-frame gate (Claude Video Editing doctrine)
+Frames with timing/words/transition/sound + comment box each, style-notes measured (cuts/font/colors), QA checklist (frame-per-cut, loudness, safe-area, black frames, re-transcribe vs VO), director gate WAIT -> APPROVED. Already ours: storyboard-first, whisper, frame review. New: style-notes measurement, comment page, re-transcribe QA gate. Deterministic t, both orientations, render.py --stills-only first.

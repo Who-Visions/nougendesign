@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Zoom to Cursor — native instrument</title>
+<style>
+@font-face{font-family:Unbounded;src:url(fonts/Unbounded.ttf)}
+@font-face{font-family:"Chakra Petch";src:url(fonts/ChakraPetch-Bold.ttf);font-weight:700}
+@font-face{font-family:"Chakra Petch";src:url(fonts/ChakraPetch-SemiBold.ttf);font-weight:600}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/JetBrainsMono.ttf)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#07090b}
+#stage{position:absolute;inset:0;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#10181c 0%,#07090b 60%)}
+#world{position:absolute;left:0;top:0;width:1600px;height:1000px;transform-origin:0 0;will-change:transform}
+.panel{position:absolute;border:2px solid rgba(212,175,55,.35);border-radius:18px;background:linear-gradient(160deg,rgba(20,34,32,.96),rgba(10,16,18,.96));padding:26px 30px;color:#e8f2ec}
+.panel h2{font-family:Unbounded;font-size:30px;letter-spacing:.04em;color:#f2d67c;margin-bottom:14px}
+.panel .row{font-family:"Chakra Petch";font-weight:600;font-size:25px;line-height:1.55;color:#cfe6d8}
+.panel .row b{color:#3ddc84}
+.panel .dim{color:#7d968a}
+.chip{display:inline-block;font-family:"JetBrains Mono";font-size:20px;color:#0a0f0d;background:#3ddc84;border-radius:8px;padding:3px 12px;margin-right:10px}
+.chip.gold{background:#d4af37}
+.bar{height:16px;border-radius:8px;background:rgba(255,255,255,.12);margin:12px 0;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#1f9d5c,#3ddc84)}
+#cursor{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:4px solid #f2d67c;border-radius:50%;box-shadow:0 0 0 3px rgba(7,9,11,.7),0 0 34px rgba(212,175,55,.55);pointer-events:none;z-index:5}
+#cursor:before,#cursor:after{content:"";position:absolute;background:#f2d67c}
+#cursor:before{left:50%;top:-16px;width:4px;height:88px;margin-left:-2px;opacity:.55}
+#cursor:after{top:50%;left:-16px;height:4px;width:88px;margin-top:-2px;opacity:.55}
+#cursorDot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;z-index:6;pointer-events:none}
+#cursorLabel{position:absolute;transform:translate(44px,-64px);font-family:"JetBrains Mono";font-size:22px;color:#0a0f0d;background:#f2d67c;border-radius:9px;padding:5px 14px;white-space:nowrap;z-index:6;pointer-events:none}
+#deadzone{position:absolute;border:3px dashed rgba(61,220,132,.5);border-radius:14px;pointer-events:none;z-index:4}
+#hud{position:absolute;left:34px;top:30px;z-index:10;color:#e8f2ec;font-family:"JetBrains Mono"}
+#hud .kicker{font-size:19px;letter-spacing:.34em;color:#3ddc84}
+#hud .title{font-family:Unbounded;font-size:44px;color:#fff;margin:6px 0 4px}
+#hud .title span{color:#f2d67c}
+#readout{position:absolute;right:34px;top:30px;z-index:10;text-align:right;font-family:"JetBrains Mono";color:#cfe6d8}
+#zoomVal{font-family:Unbounded;font-size:64px;color:#3ddc84;line-height:1}
+#targetVal{font-size:23px;color:#f2d67c;margin-top:8px}
+#stateVal{font-size:20px;color:#7d968a;margin-top:4px}
+#dots{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);display:flex;gap:16px;z-index:10}
+#dots i{width:18px;height:18px;border-radius:50%;border:3px solid rgba(242,214,124,.6);display:block}
+#dots i.on{background:#f2d67c}
+#scrub{position:absolute;left:0;right:0;bottom:0;height:54px;background:rgba(7,9,11,.88);display:none;align-items:center;gap:16px;padding:0 22px;z-index:20}
+#scrub input{flex:1}
+#scrub span{font-family:"JetBrains Mono";color:#cfe6d8;font-size:16px}
+body:not(.clean) #scrub{display:flex}
+body.vertical #hud .title{font-size:34px}
+body.vertical #zoomVal{font-size:48px}
+</style></head><body>
+<div id="stage">
+  <div id="world"></div>
+  <div id="deadzone"></div>
+  <div id="cursor"></div><div id="cursorDot"></div><div id="cursorLabel"></div>
+  <div id="hud"><div class="kicker">NOU GEN NEWS · DESK</div>
+    <div class="title">ZOOM TO <span>CURSOR</span></div></div>
+  <div id="readout"><div id="zoomVal">1.00×</div>
+    <div id="targetVal">WIDE</div><div id="stateVal">hotkey ready</div></div>
+  <div id="dots"></div>
+  <div id="scrub"><span>t</span><input id="range" type="range" min="0" max="1000" value="0"><span id="tval">0.00</span></div>
+</div>
+<script>
+"use strict";
+/* One CONFIG: the whole instrument is data. Live cursor adapter later
+   only replaces waypoints[] with a real mouse stream — camera math,
+   deadzone, clamp and HUD never change. */
+const CONFIG = {
+  durationMs: 12000,
+  world: { w: 1600, h: 1000 },
+  zoomFactor: 2.3,
+  ease: "easeInOutCubic",
+  deadzone: 0.16,
+  follow: 0.92,
+  fonts: { display: "Unbounded", secondary: "Chakra Petch", mono: "JetBrains Mono" },
+  panels: [
+    { x: 60,  y: 150, w: 700, h: 360, title: "RUNDOWN — EVENING",
+      rows: ["<b>A</b> G20 Doral, day one", "<b>A</b> Israel inquiry, grave straight",
+             "<b>B</b> Nine plants idled", "<span class='dim'>C</span> Xbox GTA6 reversal"] },
+    { x: 840, y: 150, w: 700, h: 360, title: "CHUNKS INBOX",
+      rows: ["<span class='chip'>KAEDRA</span> xbox-gta6 · own voice",
+             "<span class='chip gold'>DAV1D</span> weather weave · own voice",
+             "<span class='chip'>KAEDRA</span> meta recovering · own voice"] },
+    { x: 60,  y: 570, w: 700, h: 360, title: "SPLICE TIMELINE",
+      rows: ["18 segments · parity full", "−18.45 LUFS · dry master"],
+      bars: [0.92, 0.64] },
+    { x: 840, y: 570, w: 700, h: 360, title: "WEATHER WEAVE",
+      rows: ["Doral 86° · feels 93", "Tue storms 100% · damaging wind",
+             "<b>Turnpike</b> closures 3–7 PM"] }
+  ],
+  waypoints: [
+    { x: 410,  y: 330, label: "RUNDOWN A-BLOCK", zoom: 2.3 },
+    { x: 1190, y: 330, label: "KAEDRA CHUNK",    zoom: 2.6 },
+    { x: 410,  y: 750, label: "TIMELINE PARITY", zoom: 2.1 },
+    { x: 1190, y: 750, label: "WEATHER WEAVE",   zoom: 2.4 }
+  ]
+};
+window.__config = CONFIG;
+const EASE = {
+  easeInOutCubic: u => u < .5 ? 4*u*u*u : 1 - Math.pow(-2*u+2, 3)/2,
+  easeOutExpo:    u => u >= 1 ? 1 : 1 - Math.pow(2, -10*u),
+  spring:         u => 1 - Math.cos(u*Math.PI*2.2) * Math.exp(-4.5*u)
+};
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const lerp = (a,b,u) => a + (b-a)*u;
+const seg = (u,a,b) => clamp((u-a)/(b-a), 0, 1);
+const world = document.getElementById("world");
+for (const p of CONFIG.panels) {
+  const d = document.createElement("div");
+  d.className = "panel";
+  d.style.cssText = `left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px`;
+  d.innerHTML = `<h2>${p.title}</h2>` +
+    p.rows.map(r => `<div class="row">${r}</div>`).join("") +
+    (p.bars || []).map(b => `<div class="bar"><i style="width:${b*100}%"></i></div>`).join("");
+  world.appendChild(d);
+}
+const dots = document.getElementById("dots");
+CONFIG.waypoints.forEach(() => dots.appendChild(document.createElement("i")));
+function frame(t) {
+  const W = CONFIG.world.w, H = CONFIG.world.h;
+  const vw = innerWidth, vh = innerHeight;
+  const n = CONFIG.waypoints.length;
+  const slice = 1 / n;
+  const idx = Math.min(n - 1, Math.floor(t / slice));
+  const u = (t - idx * slice) / slice;
+  const wp = CONFIG.waypoints[idx];
+  const prev = idx === 0 ? { x: W/2, y: H/2 } : CONFIG.waypoints[idx-1];
+  const ease = EASE[CONFIG.ease];
+  const travel = ease(seg(u, 0, 0.30));
+  let cx = lerp(prev.x, wp.x, travel);
+  let cy = lerp(prev.y, wp.y, travel);
+  const drift = seg(u, 0.45, 0.80);
+  cx += Math.sin(drift * Math.PI) * 46;
+  cy += Math.sin(drift * Math.PI * 2) * 18;
+  const zin = ease(seg(u, 0.25, 0.45));
+  const zout = ease(seg(u, 0.80, 0.97));
+  const zoom = lerp(1, wp.zoom || CONFIG.zoomFactor, zin * (1 - zout));
+  const base = Math.min(vw / W, vh / H);
+  const scale = base * zoom;
+  const viewW = vw / scale, viewH = vh / scale;
+  // Camera centers the waypoint as zoom engages; cursor drift during
+  // hold stays inside the deadzone box and never moves the camera.
+  const blend = zin * (1 - zout) * CONFIG.follow + zin * (1 - zout) * (1 - CONFIG.follow);
+  let camX = lerp(W/2, wp.x, blend);
+  let camY = lerp(H/2, wp.y, blend);
+  camX = viewW >= W ? W/2 : clamp(camX, viewW/2, W - viewW/2);
+  camY = viewH >= H ? H/2 : clamp(camY, viewH/2, H - viewH/2);
+  world.style.transform =
+    `translate(${vw/2 - camX*scale}px, ${vh/2 - camY*scale}px) scale(${scale})`;
+  const sx = vw/2 + (cx - camX) * scale, sy = vh/2 + (cy - camY) * scale;
+  const cursor = document.getElementById("cursor");
+  cursor.style.left = sx + "px"; cursor.style.top = sy + "px";
+  const dot = document.getElementById("cursorDot");
+  dot.style.left = sx + "px"; dot.style.top = sy + "px";
+  const lab = document.getElementById("cursorLabel");
+  lab.style.left = sx + "px"; lab.style.top = sy + "px";
+  lab.textContent = wp.label;
+  lab.style.opacity = zin * (1 - zout);
+  const dz = document.getElementById("deadzone");
+  const dzw = vw * CONFIG.deadzone * 2, dzh = vh * CONFIG.deadzone * 2;
+  dz.style.cssText = `left:${(vw-dzw)/2}px;top:${(vh-dzh)/2}px;width:${dzw}px;height:${dzh}px;opacity:${zin*(1-zout)*0.9}`;
+  document.getElementById("zoomVal").textContent = zoom.toFixed(2) + "×";
+  document.getElementById("targetVal").textContent =
+    zoom > 1.05 ? wp.label : "WIDE";
+  document.getElementById("stateVal").textContent =
+    u < 0.25 ? "cursor travelling" :
+    u < 0.45 ? "hotkey zoom · easing in" :
+    u < 0.80 ? "holding · deadzone free" : "zoom out";
+  [...dots.children].forEach((d, i) => d.className = i === idx ? "on" : "");
+  return { zoom, cx, cy, camX, camY };
+}
+let currentT = 0;
+window.__setProgress = t => { currentT = clamp(t, 0, 1); return frame(currentT); };
+const q = new URLSearchParams(location.search);
+if (q.has("clean")) document.body.classList.add("clean");
+if (q.get("v") === "vertical") document.body.classList.add("vertical");
+const range = document.getElementById("range");
+range.addEventListener("input", () => {
+  const t = range.value / 1000;
+  document.getElementById("tval").textContent = t.toFixed(2);
+  window.__setProgress(t);
+});
+addEventListener("resize", () => frame(currentT));
+window.__setProgress(parseFloat(q.get("t") || "0"));
+</script></body></html>

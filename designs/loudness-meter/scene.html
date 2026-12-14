@@ -1,0 +1,53 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Unbounded;src:url(fonts/Unbounded.ttf);font-weight:200 900}
+@font-face{font-family:'Chakra Petch';src:url(fonts/ChakraPetch-Bold.ttf);font-weight:700}
+@font-face{font-family:'JetBrains Mono';src:url(fonts/JetBrainsMono.ttf)}
+*{margin:0;box-sizing:border-box}body{background:#05050a;overflow:hidden;font-family:'Chakra Petch';color:#ededed}
+#stage{position:relative;width:1920px;height:1080px;background:radial-gradient(1200px 700px at 30% 20%,#0a1f16,#05050a 70%)}
+body.v #stage{width:1080px;height:1920px}
+#title{position:absolute;left:70px;top:56px;font-family:Unbounded;font-weight:800;font-size:64px;line-height:1.05}
+#title b{color:#39ff88}#title i{color:#cfaf5a;font-style:normal}
+.hud{position:absolute;right:70px;top:64px;font-family:'JetBrains Mono';font-size:24px;letter-spacing:2px;color:#96a59b}
+#meters{position:absolute;left:70px;top:300px;display:flex;gap:44px}
+body.v #meters{top:360px}
+.meter{text-align:center}
+.bar{width:150px;height:560px;border:3px solid #3c5a4b;border-radius:16px;position:relative;overflow:hidden;background:#0a0c10}
+body.v .bar{height:900px}
+.fill{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(0deg,#10b981,#39ff88 70%,#cfaf5a 92%,#ff463c)}
+.target{position:absolute;left:0;right:0;height:4px;background:#cfaf5a}
+.meter .lab{font-family:'JetBrains Mono';font-size:26px;margin-top:18px;color:#96a59b}
+.meter .val{font-family:Unbounded;font-size:40px;font-weight:800;margin-top:8px}
+#panel{position:absolute;right:70px;top:300px;width:560px;border:2px solid #cfaf5a;border-radius:20px;padding:36px;background:#0a0c10ee;font-family:'JetBrains Mono';font-size:28px;line-height:2}
+body.v #panel{top:1500px;left:70px;width:940px}
+#panel b{color:#39ff88}#panel .warn{color:#ff8a5c}
+</style></head><body><div id="stage">
+<div id="title">LOUDNESS <b>DOCK</b><br><i>LUFS · TRUE PEAK</i></div><div class="hud">INSTRUMENT · LOUDNESS</div>
+<div id="meters"></div><div id="panel"></div></div>
+<script>
+// Measured 2026-12-14 via ffmpeg ebur128/loudnorm: outage v4 mp3 integrated -24.02 LUFS,
+// TP -2.58 dBFS, LRA 2.90; Morning Dec 14 master integrated -21.4 LUFS, TP -2.0, LRA 3.5.
+const CONFIG={durationMs:12000,fonts:{display:'Unbounded',secondary:'Chakra Petch',mono:'JetBrains Mono'},
+ targetLufs:-16,integrated:-24.02,truePeak:-2.58,lra:2.90,
+ momentary:[-23.4,-23.4,-23.1,-20.4,-25.0,-21.9,-23.0,-28.8,-19.9,-21.0,-21.9,-23.2],
+ shortTerm:[-22.4,-23.7,-23.0,-23.7,-23.1,-23.7,-22.9,-23.2,-23.4,-23.3,-22.8,-23.2]};
+window.__config=CONFIG;
+const q=new URLSearchParams(location.search);if(q.has('v'))document.body.classList.add('v');
+const $=id=>document.getElementById(id);
+function seriesAt(arr,t){const u=t/CONFIG.durationMs*(arr.length-1),i=Math.floor(u),f=u-i;
+ return arr[i]+(arr[Math.min(i+1,arr.length-1)]-arr[i])*f;}
+function state(t){return{momentary:+seriesAt(CONFIG.momentary,t).toFixed(1),
+ shortTerm:+seriesAt(CONFIG.shortTerm,t).toFixed(1),integrated:CONFIG.integrated,truePeak:CONFIG.truePeak};}
+window.__loud={state};
+$('meters').innerHTML=['MOMENTARY','SHORT-TERM','INTEGRATED'].map((l,i)=>
+ '<div class="meter"><div class="bar"><div class="target" style="bottom:'+((-16+40)/40*100)+'%"></div><div class="fill" id="fill'+i+'"></div></div><div class="lab">'+l+'</div><div class="val" id="val'+i+'"></div></div>').join('');
+function render(t01){const t=t01*CONFIG.durationMs,s=state(t),vals=[s.momentary,s.shortTerm,s.integrated];
+ vals.forEach((v,i)=>{const p=Math.max(0,Math.min(1,(v+40)/40));
+  $('fill'+i).style.height=(p*100)+'%';$('val'+i).textContent=v.toFixed(1);});
+ $('panel').innerHTML='TARGET <b>-16 LUFS</b> (podcast)<br>INTEGRATED <b>-24.0 LUFS</b> <span class="warn">8 LU under</span><br>'+
+  'TRUE PEAK <b>-2.6 dBFS</b><br>LRA <b>2.9 LU</b><br>MORNING MASTER <b>-21.4 LUFS</b> TP -2.0<br>'+
+  'MEASURED <b>ffmpeg ebur128</b>';
+}
+window.__setProgress=render;
+if(q.has('t'))render(parseFloat(q.get('t')));else if(!q.has('clean')){let st=performance.now();
+ (function loop(n){render(((n-st)%CONFIG.durationMs)/CONFIG.durationMs);requestAnimationFrame(loop);})(st);}else render(0);
+</script></body></html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Motion Transition — FLIP scene morph (native)</title>
+<style>
+@font-face{font-family:Unbounded;src:url(fonts/Unbounded.ttf)}
+@font-face{font-family:"Chakra Petch";src:url(fonts/ChakraPetch-Bold.ttf);font-weight:700}
+@font-face{font-family:"Chakra Petch";src:url(fonts/ChakraPetch-SemiBold.ttf);font-weight:600}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/JetBrainsMono.ttf)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#050807;overflow:hidden}
+#stage{position:relative;width:100vw;height:100vh;background:radial-gradient(120% 90% at 30% 20%,#0d1f16 0%,#050807 60%);font-family:"Chakra Petch",sans-serif;color:#e8f2e9}
+.grid{position:absolute;inset:0;background:linear-gradient(rgba(46,204,113,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(46,204,113,.05) 1px,transparent 1px);background-size:96px 96px}
+.el{position:absolute;border:2px solid rgba(46,204,113,.55);background:rgba(10,26,18,.88);border-radius:14px;overflow:hidden;will-change:transform,opacity}
+.el .tag{position:absolute;top:8px;left:12px;font-family:"JetBrains Mono",monospace;font-size:15px;letter-spacing:.18em;color:#f5c542}
+.el .big{position:absolute;left:16px;bottom:14px;font-family:Unbounded,sans-serif;font-weight:700;line-height:1.05}
+#anchor{border-color:#f5c542;background:linear-gradient(150deg,#123524,#0a1a12)}
+#anchor .big{font-size:64px;color:#fff}
+#anchor .sub{position:absolute;left:18px;bottom:96px;font-size:24px;color:#9fd8b4;letter-spacing:.08em}
+#lower .big{font-size:34px;color:#e8f2e9}
+#bug{display:flex;align-items:center;justify-content:center;background:#0e2a1a}
+#bug .big{position:static;font-size:30px;color:#2ecc71}
+#ticker{display:flex;align-items:center;background:#08130d}
+#ticker .big{position:static;margin-left:18px;font-size:26px;color:#f5c542;white-space:nowrap}
+#clock .big{font-size:44px;color:#fff}
+#weather{background:linear-gradient(160deg,#10301f,#08130d)}
+#weather .big{font-size:38px;color:#9fd8b4}
+#funmeter{background:linear-gradient(160deg,#2a2108,#141003);border-color:#f5c542}
+#funmeter .big{font-size:40px;color:#f5c542}
+#path{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+#hud{position:absolute;left:28px;top:24px;font-family:"JetBrains Mono",monospace;font-size:17px;color:#9fd8b4;letter-spacing:.12em;line-height:1.7;z-index:5}
+#hud b{color:#f5c542}
+#sceneName{position:absolute;right:32px;top:20px;font-family:Unbounded,sans-serif;font-size:34px;color:#fff;text-align:right;z-index:5}
+#sceneName small{display:block;font-family:"JetBrains Mono",monospace;font-size:15px;color:#9fd8b4;letter-spacing:.2em}
+body.clean #hud{display:none}
+</style></head><body>
+<div id="stage">
+ <div class="grid"></div>
+ <svg id="path"><path id="bez" fill="none" stroke="rgba(245,197,66,.5)" stroke-width="3" stroke-dasharray="10 8"/></svg>
+ <div id="els"></div>
+ <div id="hud"></div>
+ <div id="sceneName"></div>
+</div>
+<script>
+"use strict";
+/* Motion Transition — clean-room native absorption of OBS motion-effect.
+   Motion transition: matched ids FLIP-interpolate rect A->B, only-A zooms
+   out, only-B zooms in, per-axis acceleration curves. Motion filter:
+   hero element travels a cubic Bezier (control points in CONFIG),
+   forward then backward. Pure f(t): seekable, deterministic. */
+const CONFIG = {
+  durationMs: 7000,
+  fonts:{display:"Unbounded",secondary:"Chakra Petch",mono:"JetBrains Mono"},
+  phases:{holdA:[0,.14], fwd:[.14,.46], holdB:[.46,.62], back:[.62,.94], holdA2:[.94,1]},
+  easing:{x:"easeInOutCubic", y:"easeOutBackSoft", w:"easeInOutQuad", h:"easeInOutQuad", fade:"linear"},
+  hero:{ id:"anchor", bezier:{p1:[.18,.06], p2:[.72,.02]} },
+  scenes:{
+    A:{ name:"NOU DESK", els:[
+      {id:"anchor",  rect:[.06,.16,.52,.56], tag:"ANCHOR · HERO", big:"NOU", sub:"NOU GEN NEWS · MORNING"},
+      {id:"lower",   rect:[.06,.76,.52,.11], tag:"LOWER THIRD", big:"G20 AT DORAL — LIVE"},
+      {id:"bug",     rect:[.84,.06,.12,.10], tag:"", big:"NGN"},
+      {id:"ticker",  rect:[.06,.90,.88,.06], tag:"", big:"META FELL OVER · MUSE WAS DOWN · BUT FOR HOW LONG?"},
+      {id:"clock",   rect:[.62,.16,.32,.24], tag:"CLOCK", big:"08:00 ET"},
+      {id:"weather", rect:[.62,.44,.32,.28], tag:"ONLY-A", big:"86° MIAMI"} ]},
+    B:{ name:"KAEDRA", els:[
+      {id:"anchor",  rect:[.55,.14,.39,.62], tag:"ANCHOR · HERO", big:"KAEDRA", sub:"SECOND CHAIR · FUN FILE"},
+      {id:"lower",   rect:[.06,.76,.42,.11], tag:"LOWER THIRD", big:"MOCK G20 — VIRGINIA KEY"},
+      {id:"bug",     rect:[.06,.06,.12,.10], tag:"", big:"NGN"},
+      {id:"ticker",  rect:[.06,.90,.88,.06], tag:"", big:"POST MALONE · SUNDOWN · SKIVA MINI-VINYL"},
+      {id:"clock",   rect:[.06,.20,.30,.20], tag:"CLOCK", big:"08:00 ET"},
+      {id:"funmeter",rect:[.06,.44,.42,.28], tag:"ONLY-B", big:"FUN 92%"} ]}
+  }
+};
+window.__config = CONFIG;
+const EASE = {
+  linear:u=>u,
+  easeInOutQuad:u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,
+  easeInOutCubic:u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2,
+  easeOutBackSoft:u=>{const c=1.2;return 1+(c+1)*Math.pow(u-1,3)+c*Math.pow(u-1,2);},
+  easeOutExpo:u=>u>=1?1:1-Math.pow(2,-10*u)
+};
+const clamp01=u=>Math.min(1,Math.max(0,u));
+const lerp=(a,b,u)=>a+(b-a)*u;
+let _s=20261214; const rnd=()=>{_s|=0;_s=_s+0x6D2B79F5|0;let z=Math.imul(_s^_s>>>15,1|_s);z=z+Math.imul(z^z>>>7,61|z)^z;return((z^z>>>14)>>>0)/4294967296;};
+void rnd;
+const stage=document.getElementById('stage'), elsBox=document.getElementById('els'),
+      hud=document.getElementById('hud'), sceneName=document.getElementById('sceneName'),
+      bez=document.getElementById('bez'), svg=document.getElementById('path');
+const A=Object.fromEntries(CONFIG.scenes.A.els.map(e=>[e.id,e])),
+      B=Object.fromEntries(CONFIG.scenes.B.els.map(e=>[e.id,e]));
+const ids=[...new Set([...Object.keys(A),...Object.keys(B)])];
+const nodes={};
+for(const id of ids){
+  const src=B[id]||A[id], d=document.createElement('div');
+  d.className='el'; d.id=id;
+  d.innerHTML=(src.tag?'<div class="tag">'+src.tag+'</div>':'')+
+    (src.sub?'<div class="sub"></div>':'')+'<div class="big"></div>';
+  elsBox.appendChild(d); nodes[id]=d;
+}
+function morphU(t){
+  const P=CONFIG.phases;
+  if(t<P.fwd[0])return 0;
+  if(t<P.fwd[1])return clamp01((t-P.fwd[0])/(P.fwd[1]-P.fwd[0]));
+  if(t<P.back[0])return 1;
+  if(t<P.back[1])return 1-clamp01((t-P.back[0])/(P.back[1]-P.back[0]));
+  return 0;
+}
+function phaseName(t){const P=CONFIG.phases;
+  return t<P.fwd[0]?'HOLD A':t<P.fwd[1]?'MOTION FWD':t<P.back[0]?'HOLD B':t<P.back[1]?'MOTION BACK':'HOLD A';}
+function bezier(p0,p1,p2,p3,u){const v=1-u;return v*v*v*p0+3*v*v*u*p1+3*v*u*u*p2+u*u*u*p3;}
+function render(t){
+  const W=stage.clientWidth,H=stage.clientHeight,u=morphU(t);
+  const ex=EASE[CONFIG.easing.x](u),ey=EASE[CONFIG.easing.y](u),
+        ew=EASE[CONFIG.easing.w](u),eh=EASE[CONFIG.easing.h](u);
+  for(const id of ids){
+    const a=A[id],b=B[id],n=nodes[id];let r,op=1,scale=1;
+    if(a&&b){
+      r=[lerp(a.rect[0],b.rect[0],ex),lerp(a.rect[1],b.rect[1],ey),
+         lerp(a.rect[2],b.rect[2],ew),lerp(a.rect[3],b.rect[3],eh)];
+      if(id===CONFIG.hero.id){
+        const ca=[a.rect[0]+a.rect[2]/2,a.rect[1]+a.rect[3]/2],
+              cb=[b.rect[0]+b.rect[2]/2,b.rect[1]+b.rect[3]/2],
+              p1=CONFIG.hero.bezier.p1,p2=CONFIG.hero.bezier.p2;
+        const cx=bezier(ca[0],p1[0],p2[0],cb[0],ex), cy=bezier(ca[1],p1[1],p2[1],cb[1],ey);
+        r[0]=cx-r[2]/2; r[1]=cy-r[3]/2;
+        svg.setAttribute('viewBox','0 0 '+W+' '+H);
+        bez.setAttribute('d','M '+(ca[0]*W)+' '+(ca[1]*H)+' C '+(p1[0]*W)+' '+(p1[1]*H)+', '+(p2[0]*W)+' '+(p2[1]*H)+', '+(cb[0]*W)+' '+(cb[1]*H));
+        bez.style.opacity=(u>0&&u<1)?0.9:0.25;
+      }
+      const src=u<.5?a:b;
+      n.querySelector('.big').textContent=src.big;
+      const sub=n.querySelector('.sub'); if(sub)sub.textContent=src.sub||'';
+    } else if(a){
+      r=a.rect; scale=lerp(1,.55,EASE.easeInOutCubic(u)); op=1-u;
+      n.querySelector('.big').textContent=a.big;
+    } else {
+      r=b.rect; scale=lerp(.55,1,EASE.easeOutExpo(u)); op=u;
+      n.querySelector('.big').textContent=b.big;
+    }
+    n.style.left=(r[0]*W)+'px'; n.style.top=(r[1]*H)+'px';
+    n.style.width=(r[2]*W)+'px'; n.style.height=(r[3]*H)+'px';
+    n.style.opacity=op; n.style.transform='scale('+scale+')';
+    n.style.display=op<=0.001?'none':'block';
+  }
+  sceneName.innerHTML=(u<.5?CONFIG.scenes.A.name:CONFIG.scenes.B.name)+
+    '<small>SCENE '+(u<.5?'A':'B')+' · '+phaseName(t)+'</small>';
+  hud.innerHTML='MOTION TRANSITION · FLIP<br>t <b>'+t.toFixed(3)+'</b> · u <b>'+u.toFixed(3)+'</b><br>'+
+    'matched FLIP · only-A zoom-out · only-B zoom-in<br>x '+CONFIG.easing.x+' · y '+CONFIG.easing.y;
+}
+window.__setProgress=t=>render(clamp01(t));
+const q=new URLSearchParams(location.search);
+if(q.has('clean'))document.body.classList.add('clean');
+render(q.has('t')?parseFloat(q.get('t')):0);
+addEventListener('resize',()=>render(q.has('t')?parseFloat(q.get('t')):0));
+</script></body></html>

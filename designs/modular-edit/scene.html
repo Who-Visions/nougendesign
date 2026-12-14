@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Modular Edit — never one-go</title>
+<style>
+@font-face{font-family:"Unbounded";src:url("fonts/Unbounded.ttf")}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-Bold.ttf");font-weight:700}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-SemiBold.ttf");font-weight:600}
+@font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono.ttf")}
+html,body{margin:0;background:#07090b;height:100%;overflow:hidden}
+#stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+canvas{display:block}
+#scrub{position:absolute;left:24px;right:24px;bottom:18px;width:calc(100% - 48px)}
+</style></head><body>
+<div id="stage"><canvas id="c"></canvas></div>
+<input id="scrub" type="range" min="0" max="1000" value="0">
+<script>
+"use strict";
+/* MODULAR EDIT — Claude video-editing workflow (EYzW3slyG24) absorbed
+   clean-room native. Doctrine: NEVER ONE-GO. Changes land at the
+   lowest possible level: timing before graphics, storyboard stills
+   before frames, one beat re-renders alone, notes batch-apply,
+   sound curated yay/nay, render hardware-aware, template upgrades
+   every run. Pure function of t. One CONFIG. */
+const CONFIG = {
+  durationMs: 18000,
+  fonts: { display:"Unbounded", secondary:"Chakra Petch", mono:"JetBrains Mono" },
+  colors: { bg:"#07090b", panel:"#10161a", ink:"#f2f5ef", muted:"#8fa39a",
+            green:"#2ee66b", gold:"#f5c542", purple:"#a06bff", red:"#ff5470",
+            cyan:"#39d5e8", line:"rgba(242,245,239,.16)" },
+  seed: 20261214,
+  folders: ["raw/","references/","b-roll/","final/"],
+  beats: 53, beatsPerRow: 9, rerenderBeat: 27,
+  sounds: ["pop","whoosh","thk","ding","sweep","click","riser","thud","sparkle","boom","tick","swipe","chime","hit","air"],
+  keepSounds: 12,
+  steps: [
+    {id:"setup",   n:"01", name:"SETUP",            sig:"folders + direction, references named"},
+    {id:"rough",   n:"02", name:"ROUGH CUT ∥ BOARD",sig:"timing locks while beats storyboard"},
+    {id:"edit",    n:"03", name:"EDIT PER-BEAT",    sig:"a change re-renders ONE beat"},
+    {id:"verify",  n:"04", name:"VERIFY + NOTES",   sig:"fresh eyes, notes at the exact second"},
+    {id:"sound",   n:"05", name:"SOUND CURATION",   sig:"yay / nay — keep 10-15, junk never ships"},
+    {id:"render",  n:"06", name:"RENDER",           sig:"hardware-aware, researched not assumed"},
+    {id:"template",n:"07", name:"TEMPLATE ↑",       sig:"upgrade every run · recolor · hook A/B/C"},
+  ],
+};
+window.__config = CONFIG;
+const q = new URLSearchParams(location.search);
+const VERTICAL = q.get("v")==="vertical";
+const W = VERTICAL?1080:1920, H = VERTICAL?1920:1080;
+const cv = document.getElementById("c"); cv.width=W; cv.height=H;
+function fit(){ const s=Math.min(innerWidth/W, innerHeight/H);
+  cv.style.width=(W*s)+"px"; cv.style.height=(H*s)+"px"; }
+addEventListener("resize",fit); fit();
+if(q.has("clean")) document.getElementById("scrub").style.display="none";
+const ctx = cv.getContext("2d");
+const C = CONFIG.colors;
+function rng(seed){ let a=seed>>>0; return ()=>{ a|=0; a=a+0x6D2B79F5|0;
+  let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t;
+  return ((t^t>>>14)>>>0)/4294967296; }; }
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const easeOutExpo=t=>t>=1?1:1-Math.pow(2,-10*t);
+const easeInOut=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect(x,y,w,h,r); }
+function txt(s,x,y,size,color,font,align="left",weight=""){
+  ctx.fillStyle=color; ctx.textAlign=align; ctx.textBaseline="middle";
+  ctx.font=`${weight} ${size}px "${font}"`; ctx.fillText(s,x,y); }
+function panel(x,y,w,h,stroke){ rr(x,y,w,h,18); ctx.fillStyle=C.panel; ctx.fill();
+  ctx.strokeStyle=stroke||C.line; ctx.lineWidth=2; ctx.stroke(); }
+function chip(s,x,y,color,alpha=1){ ctx.save(); ctx.globalAlpha=alpha;
+  ctx.font=`700 ${VERTICAL?30:26}px "${CONFIG.fonts.secondary}"`;
+  const w=ctx.measureText(s).width+44;
+  rr(x,y,w,VERTICAL?58:50,25); ctx.strokeStyle=color; ctx.lineWidth=2; ctx.stroke();
+  txt(s,x+w/2,y+(VERTICAL?30:26),VERTICAL?30:26,color,CONFIG.fonts.secondary,"center","700");
+  ctx.restore(); return w; }
+const M = VERTICAL?70:110;
+const TOP = VERTICAL?250:200;
+const CW = W-2*M;
+const BOT = H-(VERTICAL?230:190);
+function header(t, step){
+  txt("MODULAR EDIT", M, VERTICAL?105:88, VERTICAL?58:54, C.ink, CONFIG.fonts.display);
+  txt("NEVER ONE-GO", W-M, VERTICAL?105:88, VERTICAL?40:38, C.red, CONFIG.fonts.display,"right");
+  txt("changes land at the lowest possible level", M, VERTICAL?168:142,
+      VERTICAL?32:28, C.muted, CONFIG.fonts.secondary,"left","600");
+  const n=CONFIG.steps.length, tw=CW/n;
+  CONFIG.steps.forEach((s,i)=>{
+    const x=M+i*tw;
+    ctx.fillStyle=i===step?C.gold:(i<step?C.green:"rgba(242,245,239,.18)");
+    rr(x+3,VERTICAL?205:172,tw-6,8,4); ctx.fill();
+  });
+  const s=CONFIG.steps[step];
+  txt(`${s.n} · ${s.name}`, M, BOT+(VERTICAL?74:56), VERTICAL?44:40, C.gold, CONFIG.fonts.display);
+  txt(s.sig, M, BOT+(VERTICAL?134:110), VERTICAL?32:28, C.muted, CONFIG.fonts.secondary,"left","600");
+  txt(`t=${(t*CONFIG.durationMs/1000).toFixed(1)}s`, W-M, BOT+(VERTICAL?74:56),
+      VERTICAL?32:28, C.muted, CONFIG.fonts.mono,"right");
+}
+function beatGrid(x,y,w,h,prog,highlight,verified){
+  const cols=CONFIG.beatsPerRow, rows=Math.ceil(CONFIG.beats/cols);
+  const gw=w/cols, gh=h/rows, r=rng(CONFIG.seed);
+  for(let i=0;i<CONFIG.beats;i++){
+    const cx=x+(i%cols)*gw, cy=y+Math.floor(i/cols)*gh;
+    const born=seg(prog, i/CONFIG.beats*0.7, i/CONFIG.beats*0.7+0.25);
+    const hue=r();
+    if(born<=0) continue;
+    ctx.save(); ctx.globalAlpha=born;
+    const isHi = i===highlight;
+    rr(cx+5,cy+5,gw-10,gh-10,10);
+    ctx.fillStyle=isHi?"rgba(245,197,66,.28)":(hue>.72?"rgba(160,107,255,.20)":"rgba(46,230,107,.13)");
+    ctx.fill();
+    ctx.strokeStyle=isHi?C.gold:C.line; ctx.lineWidth=isHi?4:1.5; ctx.stroke();
+    txt(String(i+1),cx+gw/2,cy+gh/2,VERTICAL?24:21,isHi?C.gold:C.muted,CONFIG.fonts.mono,"center");
+    if(verified && seg(prog,0.3+i/CONFIG.beats*0.6,0.42+i/CONFIG.beats*0.6)>0.5)
+      txt("✓",cx+gw-22,cy+22,22,C.green,CONFIG.fonts.secondary,"center","700");
+    ctx.restore();
+  }
+}
+const CHAPTERS = [
+function(p){
+  const fw=VERTICAL?CW:(CW-60)/2, fh=VERTICAL?150:170;
+  CONFIG.folders.forEach((f,i)=>{
+    const col=VERTICAL?0:i%2, row=VERTICAL?i:Math.floor(i/2);
+    const x=M+col*(fw+60), y=TOP+row*(fh+36);
+    const a=easeOutExpo(seg(p,i*0.14,i*0.14+0.35));
+    ctx.save(); ctx.globalAlpha=a; ctx.translate(0,(1-a)*40);
+    panel(x,y,fw,fh, i===3?C.gold:C.line);
+    txt("▸ "+f, x+36, y+fh/2-22, VERTICAL?46:42, i===3?C.gold:C.green, CONFIG.fonts.mono);
+    txt(["raw uncut footage in","style anchors, named","source clips, sorted","deliverables land here"][i],
+        x+36, y+fh/2+34, VERTICAL?30:27, C.muted, CONFIG.fonts.secondary,"left","600");
+    ctx.restore();
+  });
+  const y=TOP+(VERTICAL?4*(fh+36)+40:2*(fh+36)+56);
+  const a=seg(p,0.62,0.9); ctx.save(); ctx.globalAlpha=a;
+  txt("“here's the raw, here's the reference, here's the direction”",
+      W/2,y,VERTICAL?35:38,C.ink,CONFIG.fonts.secondary,"center","700");
+  txt("creative direction up front — not discovered at render time",
+      W/2,y+56,VERTICAL?30:27,C.muted,CONFIG.fonts.secondary,"center","600");
+  ctx.restore();
+},
+function(p){
+  const laneH=VERTICAL?430:290, gap=40;
+  panel(M,TOP,CW,laneH,"rgba(46,230,107,.45)");
+  txt("LANE A · ROUGH CUT — TIMING LOCK",M+34,TOP+44,VERTICAL?34:30,C.green,CONFIG.fonts.secondary,"left","700");
+  const r=rng(CONFIG.seed+7), bars=64, bw=(CW-90)/bars;
+  const cut=seg(p,0.15,0.55);
+  for(let i=0;i<bars;i++){
+    const dead=(i>18&&i<26)||(i>44&&i<50);
+    const hgt=dead?12:40+r()*140;
+    const squeeze=dead?1-cut*0.92:1;
+    ctx.fillStyle=dead?C.red:C.green;
+    ctx.globalAlpha=dead?1-cut*0.75:0.9;
+    rr(M+45+i*bw, TOP+laneH/2-hgt*squeeze/2+16, bw-4, Math.max(6,hgt*squeeze),3); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  txt("dead air + filler out · manual trim player · lip-sync / clap check",
+      M+34,TOP+laneH-40,VERTICAL?29:26,C.muted,CONFIG.fonts.secondary,"left","600");
+  const y2=TOP+laneH+gap;
+  panel(M,y2,CW,BOT-y2-10,"rgba(160,107,255,.5)");
+  txt("LANE B · STORYBOARD — 53 BEATS, STILLS TIED TO WORDS",M+34,y2+44,VERTICAL?33:30,C.purple,CONFIG.fonts.secondary,"left","700");
+  beatGrid(M+30,y2+84,CW-60,BOT-y2-190,seg(p,0,0.8),-1,false);
+  const a=seg(p,0.78,1);
+  chip("APPROVE STILLS BEFORE FRAMES EXIST",M+34,BOT-84,C.gold,a);
+},
+function(p){
+  txt("EVERY BEAT IS ITS OWN CLIP",M,TOP+6,VERTICAL?42:40,C.ink,CONFIG.fonts.display);
+  const gy=TOP+110, gh=(BOT-gy)*(VERTICAL?0.72:0.60);
+  beatGrid(M,gy,CW,gh,1,CONFIG.rerenderBeat,false);
+  const cols=CONFIG.beatsPerRow, gw=CW/cols;
+  const bx=M+(CONFIG.rerenderBeat%cols)*gw+gw/2;
+  const a=seg(p,0.15,0.4);
+  ctx.save(); ctx.globalAlpha=a;
+  txt("“beat 28: too muddy — change it”",Math.max(M+300,Math.min(W-M-300,bx)),gy-38,VERTICAL?32:30,C.gold,CONFIG.fonts.secondary,"center","700");
+  ctx.restore();
+  const rp=seg(p,0.45,0.9);
+  const y=gy+gh+76;
+  txt("RE-RENDER",M,y,VERTICAL?34:30,C.muted,CONFIG.fonts.secondary,"left","700");
+  rr(M+310,y-16,CW-310,32,16); ctx.fillStyle="rgba(242,245,239,.12)"; ctx.fill();
+  rr(M+310,y-16,(CW-310)*easeInOut(rp),32,16); ctx.fillStyle=C.gold; ctx.fill();
+  txt(rp>=1?"1 beat done — 52 untouched":"only beat 28…",M,y+66,VERTICAL?36:34,
+      rp>=1?C.green:C.ink,CONFIG.fonts.secondary,"left","700");
+  txt("not the whole 20-minute video. ever.",M,y+120,VERTICAL?30:27,C.muted,CONFIG.fonts.secondary,"left","600");
+},
+function(p){
+  txt("FRESH SUBAGENT — DIDN'T BUILD IT, CHECKS FRAMES",M,TOP+6,VERTICAL?36:36,C.ink,CONFIG.fonts.display);
+  const gy=TOP+70, gh=(BOT-gy)*0.56;
+  beatGrid(M,gy,CW,gh,seg(p,0,0.9),-1,true);
+  const y=gy+gh+70;
+  const notes=[["0:42","more motion here"],["1:17","caption collision"],["2:03","hold the reveal"]];
+  notes.forEach((nt,i)=>{
+    const a=easeOutExpo(seg(p,0.35+i*0.16,0.55+i*0.16));
+    ctx.save(); ctx.globalAlpha=a; ctx.translate((1-a)*-50,0);
+    const ny=y+i*(VERTICAL?88:76);
+    chip(nt[0],M,ny-26,C.cyan,a);
+    txt(nt[1],M+200,ny,VERTICAL?34:31,C.ink,CONFIG.fonts.secondary,"left","600");
+    ctx.restore();
+  });
+  const a=seg(p,0.85,1); ctx.save(); ctx.globalAlpha=a;
+  txt(VERTICAL?"notes batch-apply — terms, not vibes":"notes batch-apply on your word — editing terms, not vibes",
+      M,y+3*(VERTICAL?88:76)+18,VERTICAL?31:28,C.gold,CONFIG.fonts.secondary,"left","700");
+  ctx.restore();
+},
+function(p){
+  txt("CURATED LIBRARY — YAY / NAY PLAYER",M,TOP+6,VERTICAL?40:38,C.ink,CONFIG.fonts.display);
+  const cols=VERTICAL?3:5, rows=Math.ceil(CONFIG.sounds.length/cols);
+  const gw=CW/cols, gh=((BOT-TOP-210)/rows);
+  CONFIG.sounds.forEach((s,i)=>{
+    const keep=i<CONFIG.keepSounds;
+    const judged=seg(p,0.08+i*0.045,0.2+i*0.045);
+    const x=M+(i%cols)*gw, y=TOP+80+Math.floor(i/cols)*gh;
+    ctx.save(); ctx.globalAlpha=judged>0?(keep?1:1-judged*0.72):0.25;
+    panel(x+8,y+8,gw-16,gh-16, judged>0.5?(keep?"rgba(46,230,107,.6)":"rgba(255,84,112,.5)"):C.line);
+    txt(s,x+gw/2,y+gh/2-16,VERTICAL?36:32,keep?C.ink:C.muted,CONFIG.fonts.mono,"center");
+    if(judged>0.5) txt(keep?"✓ KEEP":"✗ NAY",x+gw/2,y+gh/2+34,VERTICAL?28:25,
+                       keep?C.green:C.red,CONFIG.fonts.secondary,"center","700");
+    ctx.restore();
+  });
+  const a=seg(p,0.82,1); ctx.save(); ctx.globalAlpha=a;
+  txt(VERTICAL?"keep 12 of 15 — junk never reaches the edit":"keep 12 of 15 shown — hundreds in, junk never reaches the edit",
+      M,BOT-44,VERTICAL?32:29,C.gold,CONFIG.fonts.secondary,"left","700");
+  ctx.restore();
+},
+function(p){
+  const rows=[["GPU","detected · NVENC path",C.green,0.92],
+              ["CPU-ONLY","hours for 45s — refused",C.red,0.18],
+              ["4K30 / 1080P","researched for THIS hardware",C.gold,0.74]];
+  rows.forEach((r,i)=>{
+    const y=TOP+100+i*(VERTICAL?250:200);
+    const a=easeOutExpo(seg(p,i*0.18,i*0.18+0.4));
+    ctx.save(); ctx.globalAlpha=a;
+    txt(r[0],M,y,VERTICAL?44:40,C.ink,CONFIG.fonts.display);
+    txt(r[1],M,y+58,VERTICAL?31:28,C.muted,CONFIG.fonts.secondary,"left","600");
+    const bw=CW*easeInOut(seg(p,0.25+i*0.18,0.75+i*0.18))*r[3];
+    rr(M,y+92,CW,26,13); ctx.fillStyle="rgba(242,245,239,.10)"; ctx.fill();
+    rr(M,y+92,bw,26,13); ctx.fillStyle=r[2]; ctx.fill();
+    ctx.restore();
+  });
+  const a=seg(p,0.8,1); ctx.save(); ctx.globalAlpha=a;
+  txt(VERTICAL?"“check my hardware first” — in the prompt":"“check my hardware, research the best path” — in the prompt, every time",
+      M,BOT-50,VERTICAL?31:29,C.gold,CONFIG.fonts.secondary,"left","700");
+  ctx.restore();
+},
+function(p){
+  const a=easeOutExpo(seg(p,0,0.35));
+  ctx.save(); ctx.globalAlpha=a;
+  const w1=chip("TEMPLATE v1",M,TOP,C.muted,a);
+  txt("→",M+w1+44,TOP+26,44,C.gold,CONFIG.fonts.display,"center");
+  chip("TEMPLATE v2 ↑",M+w1+100,TOP,C.green,a);
+  txt("every run upgrades the template — the workflow compounds",
+      M,TOP+104,VERTICAL?32:29,C.muted,CONFIG.fonts.secondary,"left","600");
+  ctx.restore();
+  const cols=[C.green,C.gold,C.purple,C.cyan,C.red];
+  const cw=(CW-4*28)/5, ch=VERTICAL?460:350, y=TOP+200;
+  cols.forEach((col,i)=>{
+    const d=easeOutExpo(seg(p,0.3+i*0.1,0.62+i*0.1));
+    const x=M+i*(cw+28);
+    ctx.save(); ctx.globalAlpha=d; ctx.translate(0,(1-d)*60);
+    rr(x,y,cw,ch,20); ctx.fillStyle=C.panel; ctx.fill();
+    ctx.strokeStyle=col; ctx.lineWidth=4; ctx.stroke();
+    ctx.fillStyle=col; rr(x+24,y+34,cw-48,16,8); ctx.fill();
+    txt("HOOK",x+cw/2,y+ch/2-30,VERTICAL?30:27,C.ink,CONFIG.fonts.display,"center");
+    txt("same body",x+cw/2,y+ch/2+26,VERTICAL?27:24,C.muted,CONFIG.fonts.secondary,"center","600");
+    txt("recolor "+(i+1),x+cw/2,y+ch-44,VERTICAL?27:24,col,CONFIG.fonts.mono,"center");
+    ctx.restore();
+  });
+  const b=seg(p,0.82,1); ctx.save(); ctx.globalAlpha=b;
+  txt(VERTICAL?"5 recolors · hook A/B/C · winner promoted":"5 recolors = 5 trial reels · hook A/B/C, body untouched · winner promoted",
+      M,y+ch+76,VERTICAL?31:29,C.gold,CONFIG.fonts.secondary,"left","700");
+  ctx.restore();
+},
+];
+function draw(t){
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,H);
+  const r=rng(CONFIG.seed+99);
+  ctx.fillStyle="rgba(160,107,255,.14)";
+  for(let i=0;i<70;i++){ const x=r()*W,y=r()*H,s=2+r()*5;
+    ctx.save(); ctx.translate(x,y); ctx.rotate(r()*Math.PI);
+    ctx.fillRect(-s/2,-s/2,s,s*0.4); ctx.restore(); }
+  const n=CONFIG.steps.length;
+  const step=Math.min(n-1,Math.floor(t*n));
+  const local=clamp(t*n-step,0,1);
+  ctx.save(); ctx.globalAlpha=easeOutExpo(seg(local,0,0.14));
+  CHAPTERS[step](local);
+  ctx.restore();
+  header(t,step);
+}
+let cur=0;
+window.__setProgress=t=>{ cur=clamp(t,0,1); draw(cur);
+  document.getElementById("scrub").value=Math.round(cur*1000); };
+document.getElementById("scrub").addEventListener("input",e=>
+  window.__setProgress(e.target.value/1000));
+document.fonts.ready.then(()=>window.__setProgress(parseFloat(q.get("t")||"0")));
+window.__setProgress(parseFloat(q.get("t")||"0"));
+</script></body></html>

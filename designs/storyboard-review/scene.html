@@ -1,0 +1,54 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Unbounded;src:url(fonts/Unbounded.ttf);font-weight:200 900}
+@font-face{font-family:'Chakra Petch';src:url(fonts/ChakraPetch-Bold.ttf);font-weight:700}
+@font-face{font-family:'JetBrains Mono';src:url(fonts/JetBrainsMono.ttf)}
+*{margin:0;box-sizing:border-box}body{background:#05050a;overflow:hidden;font-family:'Chakra Petch';color:#ededed}
+#stage{position:relative;width:1920px;height:1080px;background:radial-gradient(1200px 700px at 30% 20%,#0a1f16,#05050a 70%)}
+body.v #stage{width:1080px;height:1920px}
+#title{position:absolute;left:70px;top:50px;font-family:Unbounded;font-weight:800;font-size:56px;line-height:1.05}
+#title b{color:#39ff88}#title i{color:#cfaf5a;font-style:normal}
+.hud{position:absolute;right:70px;top:60px;font-family:'JetBrains Mono';font-size:24px;letter-spacing:2px;color:#96a59b}
+#frames{position:absolute;left:70px;top:250px;display:flex;gap:22px}
+body.v #frames{flex-wrap:wrap;width:940px;top:330px}
+.frame{width:330px;border:3px solid #3c5a4b;border-radius:16px;background:#0a0c10ee;padding:20px}
+body.v .frame{width:450px}
+.frame .pic{height:190px;border-radius:10px;background:linear-gradient(140deg,#0a2e1e,#07120d);display:flex;align-items:center;justify-content:center;font-family:Unbounded;font-size:30px;font-weight:800;text-align:center;padding:14px}
+.frame .meta{font-family:'JetBrains Mono';font-size:21px;line-height:1.65;color:#96a59b;margin-top:14px}
+.frame .meta b{color:#39ff88}
+.frame .comment{margin-top:12px;border:2px dashed #cfaf5a;border-radius:10px;padding:10px 14px;font-size:22px;color:#cfaf5a;min-height:56px}
+.frame.on{border-color:#39ff88;box-shadow:0 0 36px #39ff8844}
+#qa{position:absolute;left:70px;bottom:70px;width:1180px;border:2px solid #3c5a4b;border-radius:18px;padding:28px 36px;font-family:'JetBrains Mono';font-size:26px;line-height:1.85;background:#0a0c10ee}
+body.v #qa{width:940px;bottom:200px}
+#qa b{color:#39ff88}#gate{position:absolute;right:70px;bottom:70px;font-family:Unbounded;font-size:34px;font-weight:800;padding:24px 36px;border-radius:16px;background:#cfaf5a;color:#05050a}
+body.v #gate{bottom:80px;left:70px;right:auto}
+</style></head><body><div id="stage">
+<div id="title">STORYBOARD <b>REVIEW</b><br><i>APPROVE, THEN BUILD</i></div><div class="hud">INSTRUMENT · BOARD</div>
+<div id="frames"></div><div id="qa"></div><div id="gate"></div></div>
+<script>
+const CONFIG={durationMs:12000,fonts:{display:'Unbounded',secondary:'Chakra Petch',mono:'JetBrains Mono'},
+ styleNotes:{cuts:27,shotSec:'3-5.5',font:'Unbounded',colors:['#39ff88','#cfaf5a','#05050a']},
+ frames:[{t:'0:00',pic:'META FELL OVER',words:'Meta fell over',trans:'slam',sound:'hit',comment:'first 2s move ✓'},
+ {t:'0:18',pic:'32,900 REPORTS',words:'thirty-two thousand',trans:'counter',sound:'whoosh',comment:'big hit window ✓'},
+ {t:'0:45',pic:'GLOBE FLY',words:'Korea, Taiwan, India',trans:'slerp',sound:'music dip',comment:'measured, not vibe'},
+ {t:'1:20',pic:'BUT FOR HOW LONG?',words:'but for how long',trans:'fade',sound:'drop out',comment:'approve?'}],
+ qa:['frame-per-cut checked','loudness measured','safe-area','black frames','re-transcribe vs VO']};
+window.__config=CONFIG;
+const q=new URLSearchParams(location.search);if(q.has('v'))document.body.classList.add('v');
+const $=id=>document.getElementById(id);
+$('frames').innerHTML=CONFIG.frames.map((f,i)=>'<div class="frame" id="fr'+i+'"><div class="pic">'+f.pic+'</div>'+
+ '<div class="meta"><b>'+f.t+'</b> · '+f.trans+' · '+f.sound+'<br>“'+f.words+'”</div>'+
+ '<div class="comment">💬 '+f.comment+'</div></div>').join('');
+function state(t){const idx=Math.min(3,Math.floor(t/3000));
+ return{frame:idx+1,qaDone:Math.min(5,Math.floor(t/2200)),approved:t>=10500};}
+window.__board={state};
+function render(t01){const t=t01*CONFIG.durationMs,s=state(t);
+ CONFIG.frames.forEach((_,i)=>$('fr'+i).className='frame'+(i===s.frame-1?' on':''));
+ $('qa').innerHTML=CONFIG.qa.map((x,i)=>(i<s.qaDone?'☑':'☐')+' '+x).join(' &nbsp; ')+
+  '<br>STYLE NOTES measured: cuts <b>27</b> · shots <b>3-5.5s</b> · font <b>Unbounded</b> · colors <b>#39ff88 #cfaf5a</b>';
+ $('gate').textContent=s.approved?'✓ APPROVED — BUILD':'DIRECTOR GATE: WAIT';
+ $('gate').style.background=s.approved?'#39ff88':'#cfaf5a';
+}
+window.__setProgress=render;
+if(q.has('t'))render(parseFloat(q.get('t')));else if(!q.has('clean')){let st=performance.now();
+ (function loop(n){render(((n-st)%CONFIG.durationMs)/CONFIG.durationMs);requestAnimationFrame(loop);})(st);}else render(0);
+</script></body></html>

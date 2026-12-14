@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Plan-First Ad — native instrument</title>
+<style>
+@font-face{font-family:"Unbounded";src:url("fonts/Unbounded.ttf") format("truetype");font-weight:200 900}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-SemiBold.ttf") format("truetype");font-weight:600}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-Bold.ttf") format("truetype");font-weight:700}
+@font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono.ttf") format("truetype");font-weight:100 800}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow:hidden;background:#050505}
+#stage{position:relative;width:100vw;height:100vh;overflow:hidden;background:#070a07;color:#f4f1e6;font-family:"Chakra Petch",sans-serif}
+.vol{position:absolute;border-radius:50%;mix-blend-mode:screen;pointer-events:none}
+#volA{width:70vmin;height:70vmin;left:-20vmin;top:-32vmin;opacity:.28;background:radial-gradient(circle,#25b34e 0%,transparent 62%)}
+#volB{width:60vmin;height:60vmin;right:-22vmin;top:4vmin;opacity:.34;background:radial-gradient(circle,#d9ae1e 0%,transparent 62%)}
+#hud{position:absolute;top:3.4vmin;left:4vmin;right:4vmin;z-index:5}
+#kicker{font-family:"JetBrains Mono",monospace;font-size:1.55vmin;letter-spacing:.34em;color:#f2d35c}
+#title{font-family:"Unbounded",sans-serif;font-weight:800;font-size:4.6vmin;line-height:1.02;margin-top:.6vmin}
+#title em{font-style:normal;color:#57e884}
+#chap{position:absolute;top:3.4vmin;right:4vmin;text-align:right;font-family:"JetBrains Mono",monospace;font-size:1.5vmin;letter-spacing:.22em;color:#b9b49a;z-index:5}
+#chap b{display:block;font-size:3.4vmin;color:#f4f1e6;letter-spacing:0}
+#ticks{position:absolute;left:4vmin;right:4vmin;bottom:3vmin;display:flex;gap:.7vmin;z-index:5}
+.tick{flex:1;height:.65vmin;background:rgba(244,241,230,.16);border-radius:99px;overflow:hidden}
+.tick i{display:block;height:100%;width:0;background:linear-gradient(90deg,#25b34e,#f2d35c)}
+#foot{position:absolute;left:4vmin;right:4vmin;bottom:5vmin;display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:1.45vmin;letter-spacing:.18em;color:#b9b49a;z-index:5}
+#foot b{color:#57e884}
+.panel{position:absolute;left:4vmin;right:4vmin;top:19vmin;bottom:10vmin;opacity:0;pointer-events:none}
+.card{border:1px solid rgba(244,241,230,.18);background:rgba(8,14,9,.86);border-radius:1.4vmin;padding:2.4vmin}
+.mono{font-family:"JetBrains Mono",monospace;letter-spacing:.16em}
+.chip{display:inline-block;border:1px solid rgba(242,211,92,.55);color:#f2d35c;border-radius:99px;padding:.55vmin 1.4vmin;font-family:"JetBrains Mono",monospace;font-size:1.5vmin;letter-spacing:.14em;margin:.4vmin .4vmin 0 0}
+.chip.g{border-color:rgba(87,232,132,.6);color:#57e884}
+.big{font-family:"Unbounded",sans-serif;font-weight:800;font-size:3.6vmin;line-height:1.08}
+.sub{font-size:2.15vmin;color:#d8d3ba;line-height:1.35;margin-top:1vmin}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vmin;margin-top:2vmin}
+.step .n{font-family:"Unbounded";font-weight:800;font-size:4.4vmin;color:#57e884}
+.step h3{font-size:2.5vmin;margin:.6vmin 0}
+.step p{font-size:1.95vmin;color:#d8d3ba;line-height:1.35}
+.approve{margin-top:2vmin;display:flex;align-items:center;gap:1.4vmin;flex-wrap:wrap}
+.stamp{font-family:"Unbounded";font-weight:800;color:#0a0f0a;background:#f2d35c;border-radius:.8vmin;padding:1vmin 1.8vmin;font-size:2vmin;transform:rotate(-3deg)}
+.sheet{display:grid;grid-template-columns:1.5fr 1fr;gap:1.6vmin;height:100%}
+.views{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2vmin;background:#e8e6df;border-radius:1.4vmin;padding:2vmin}
+.view{text-align:center;color:#333;font-family:"JetBrains Mono";font-size:1.4vmin;letter-spacing:.18em}
+.view svg{width:100%;height:34vmin}
+.feat li{font-size:2.05vmin;line-height:1.5;color:#e8e3cb;list-style:none}
+.feat li:before{content:"▸ ";color:#57e884}
+.scenes{display:grid;grid-template-columns:repeat(5,1fr);gap:1.2vmin;margin-top:1.6vmin}
+.scene{border-radius:1.2vmin;padding:1.6vmin;min-height:34vmin;color:#0a0f0a;position:relative;overflow:hidden}
+.scene h3{font-size:2.15vmin;line-height:1.15}
+.scene p{font-size:1.7vmin;margin-top:.7vmin;line-height:1.3}
+.scene .snd{position:absolute;left:1.6vmin;right:1.6vmin;bottom:1.4vmin;font-family:"JetBrains Mono";font-size:1.3vmin;letter-spacing:.06em}
+.shots{display:flex;gap:.5vmin;margin-top:1vmin}.shots i{height:.7vmin;flex:1;background:rgba(10,15,10,.55);border-radius:99px}
+.track{display:flex;align-items:center;gap:1.2vmin;margin-bottom:1.1vmin}
+.tlab{width:15vmin;flex:none;font-family:"JetBrains Mono";font-size:1.5vmin;letter-spacing:.14em;color:#b9b49a;text-align:right}
+.lane{position:relative;flex:1;height:5.6vmin;border:1px solid rgba(244,241,230,.15);background:rgba(255,255,255,.03);border-radius:.8vmin;overflow:hidden}
+.clip{position:absolute;top:.55vmin;bottom:.55vmin;border-radius:.6vmin;padding:.7vmin 1.1vmin;font-weight:700;font-size:1.75vmin;color:#0a0f0a;white-space:nowrap;overflow:hidden}
+.fade{position:absolute;right:0;top:0;bottom:0;width:14%;background:linear-gradient(90deg,transparent,#070a07)}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:1.6vmin;margin-top:1.6vmin}
+.phone{border-radius:1.4vmin;min-height:32vmin;position:relative;padding:2vmin;overflow:hidden}
+.phone h3{font-family:"JetBrains Mono";font-size:1.5vmin;letter-spacing:.24em}
+.cap{position:absolute;left:0;right:0;bottom:4vmin;text-align:center;font-weight:700}
+.cap span{background:#000;color:#fff;padding:.4vmin 1vmin;font-size:2vmin}
+.cap.fixed span{background:none;font-size:2.4vmin;text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 3px #000}
+.hook{position:absolute;left:0;right:0;text-align:center;font-family:"Unbounded";font-weight:800;font-size:2.3vmin;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.8)}
+.skill{display:grid;grid-template-columns:1.2fr 1fr;gap:1.6vmin;height:100%}
+.code{font-family:"JetBrains Mono";font-size:1.85vmin;line-height:1.65;color:#cfe8d2;white-space:pre-wrap}
+.code b{color:#f2d35c}.code .g{color:#57e884}
+body.vert .steps,body.vert .scenes{grid-template-columns:1fr 1fr}
+body.vert .sheet,body.vert .skill,body.vert .ba{grid-template-columns:1fr}
+body.vert .panel{top:19.5vmin}
+body.vert .scene{min-height:20vmin}
+body.vert .view svg{height:20vmin}
+body.vert #title{font-size:5.4vmin}
+</style></head>
+<body><div id="stage">
+<div class="vol" id="volA"></div><div class="vol" id="volB"></div>
+<div id="hud"><div id="kicker">NOUGEN NATIVE INSTRUMENT · PLAN-FIRST AD</div>
+<div id="title">PLAN FIRST.<br><em>MAKE SECOND.</em></div></div>
+<div id="chap"><span id="chapName">PLAN</span><b id="chapNum">01/06</b></div>
+<div id="panels"></div>
+<div id="foot"><span id="footL"></span><span>PURE t · ONE CONFIG · <b>NO TEXT IN GENERATED VIDEO</b></span></div>
+<div id="ticks"></div>
+</div>
+<script>
+const CONFIG={
+ durationMs:18000,
+ fonts:{display:"Unbounded",secondary:"Chakra Petch",mono:"JetBrains Mono"},
+ product:{name:"REED & REST BASKET",features:["braided rim","two looped handles","hand-woven rattan","same description, verbatim, every scene"]},
+ plan:[
+  {n:"01",h:"REFERENCE SHEET",p:"One product, three views. Consistency solved before a single scene exists."},
+  {n:"02",h:"FIVE SCENES",p:"Life stages in order — first apartment to old couple, close-up last."},
+  {n:"03",h:"THE EDIT",p:"Voice over everything, music underneath. Text lives here, editable."}],
+ approve:["MODEL ✓","RESOLUTION ✓","NOTHING MADE YET"],
+ scenes:[
+  {h:"FIRST APARTMENT",p:"Boxes, bare walls, one load of laundry.",s:"♪ door bumps wall",c:"#57e884"},
+  {h:"3 A.M. BLANKETS",p:"Holding the softest blankets, someone so small.",s:"♪ floorboards",c:"#f4f1e6"},
+  {h:"THE LOUD HOUSE",p:"Toys take over. Pillows on the floor.",s:"♪ kids, laughter",c:"#f2d35c"},
+  {h:"STILL RIGHT THERE",p:"By the chair, years later, keeping warm.",s:"♪ quiet room",c:"#8fd8ff"},
+  {h:"CLOSE-UP",p:"Just the basket. Matches the listing photo.",s:"♪ music resolves",c:"#c99aff"}],
+ tracks:[
+  {lab:"SCENES",clips:[["1",0,20,"#57e884"],["2",20,20,"#f4f1e6"],["3",40,20,"#f2d35c"],["4",60,20,"#8fd8ff"],["5 · CTA",80,20,"#c99aff"]]},
+  {lab:"VOICE OVER",clips:[["VO runs over every cut — first second to last",0,100,"#57e884"]]},
+  {lab:"MUSIC",clips:[["under everything · fade last 1.5s",0,100,"#f2d35c"]]},
+  {lab:"HOOK 0–2.5s",clips:[["POV: in every home you've lived in",0,26,"#f4f1e6"]]},
+  {lab:"CAPTIONS",clips:[["2–4 words · lower third · bold + soft shadow",4,92,"#8fd8ff"]]},
+  {lab:"CTA last 3s",clips:[["REED & REST · shop link in bio",78,22,"#ffb37a"]]}],
+ chapters:[
+  {id:"plan",name:"PLAN",foot:"APPROVE THE PLAN BEFORE ANYTHING IS MADE"},
+  {id:"sheet",name:"REFERENCE SHEET",foot:"PLAIN BACKGROUND · SOFT LIGHT · FEATURES NAMED OR THEY DRIFT"},
+  {id:"scenes",name:"FIVE SCENES",foot:"MID-ACTION FIRST FRAME · 3 HANDHELD SHOTS · SOUND LINE EACH"},
+  {id:"edit",name:"EDIT BRIEF",foot:"WRITTEN LIKE TO A REAL EDITOR · SIMPLE TRANSITIONS ONLY"},
+  {id:"fix",name:"FIX PASS",foot:"REMOVE BOXES · +20% · NO FLICKER GAPS · HAND-FIX BEATS DESCRIBING"},
+  {id:"skill",name:"SKILL SAVED",foot:"NEXT VIDEO STARTS WITH THE STYLE ALREADY IN"}]
+};
+window.__config={durationMs:CONFIG.durationMs,fonts:CONFIG.fonts,ops:CONFIG.chapters.map(c=>({id:c.id,op:c.name}))};
+const basket=(label,flip)=>`<div class="view"><svg viewBox="0 0 200 190">
+<g transform="translate(100,105) scale(${flip?-1:1},1)">
+<path d="M-62,-18 Q-58,-78 -18,-84" fill="none" stroke="#8a5a2b" stroke-width="9" stroke-linecap="round"/>
+<path d="M62,-18 Q58,-78 18,-84" fill="none" stroke="#8a5a2b" stroke-width="9" stroke-linecap="round"/>
+<path d="M-78,-22 L78,-22 L58,72 Q0,88 -58,72 Z" fill="#c98d4b"/>
+${[-52,-26,0,26,52].map(x=>`<path d="M${x},-20 L${x*0.72},74" stroke="#8a5a2b" stroke-width="5" opacity=".65"/>`).join("")}
+${[-2,20,42].map(y=>`<path d="M-74,${y} Q0,${y+14} 74,${y}" fill="none" stroke="#8a5a2b" stroke-width="5" opacity=".65"/>`).join("")}
+<rect x="-82" y="-34" width="164" height="17" rx="8" fill="#a96f33"/>
+${[-70,-46,-22,2,26,50].map(x=>`<path d="M${x},-34 l12,17 M${x+12},-34 l-12,17" stroke="#7c4f20" stroke-width="4"/>`).join("")}
+</g></svg>${label}</div>`;
+const P=document.getElementById('panels');
+const html={
+plan:`<div class="big">Three steps. Checked before<br>a single thing is made.</div>
+<div class="steps">${CONFIG.plan.map(s=>`<div class="card step"><div class="n">${s.n}</div><h3>${s.h}</h3><p>${s.p}</p></div>`).join("")}</div>
+<div class="approve">${CONFIG.approve.map(a=>`<span class="chip g">${a}</span>`).join("")}<span class="stamp" id="stamp">PLAN APPROVED →</span></div>`,
+sheet:`<div class="sheet"><div class="views">${basket("FRONT")}${basket("SIDE",1)}${basket("HIGH ANGLE")}</div>
+<div class="card"><div class="mono" style="color:#f2d35c;font-size:1.5vmin">PRODUCT SHEET · 2K · 16:9</div>
+<div class="big" style="margin:1vmin 0">${CONFIG.product.name}</div>
+<ul class="feat">${CONFIG.product.features.map(f=>`<li>${f}</li>`).join("")}</ul>
+<div style="margin-top:1.4vmin"><span class="chip">PLAIN LIGHT-GRAY BG</span><span class="chip">SOFT LIGHT</span><span class="chip g">ONLY THE PRODUCT CARRIES OVER</span></div></div></div>`,
+scenes:`<div class="big">Five scenes. One basket. Every chapter of home.</div>
+<div class="scenes">${CONFIG.scenes.map((s,i)=>`<div class="scene" style="background:${s.c}"><div class="mono" style="font-size:1.3vmin">SCENE ${i+1} · MID-ACTION ▶</div><h3>${s.h}</h3><p>${s.p}</p><div class="shots"><i></i><i></i><i></i></div><div class="snd">${s.s}</div></div>`).join("")}</div>
+<div style="margin-top:1.6vmin"><span class="chip g">NO TEXT INSIDE GENERATED VIDEO</span><span class="chip">TEXT = EDIT LAYER, EDITABLE FOREVER</span><span class="chip">SHEET = ONLY REFERENCE</span></div>`,
+edit:`<div class="big" style="margin-bottom:2vmin">The edit brief, written like to a real editor.</div>
+${CONFIG.tracks.map(t=>`<div class="track"><div class="tlab">${t.lab}</div><div class="lane">${t.clips.map(c=>`<div class="clip" style="left:${c[1]}%;width:${c[2]}%;background:${c[3]}">${c[0]}</div>`).join("")}${t.lab==="MUSIC"?'<div class="fade"></div>':""}</div></div>`).join("")}
+<div><span class="chip">SIMPLE TRANSITIONS — NOTHING FANCY</span><span class="chip g">VO ALWAYS CLEAR ON TOP</span></div>`,
+fix:`<div class="big">Caption fix pass — then one hand-fix.</div>
+<div class="ba">
+<div class="phone" style="background:linear-gradient(160deg,#3a4a3a,#141a14)"><h3 style="color:#ffb37a">BEFORE</h3>
+<div class="hook" style="top:44%">POV: every home<br>you've lived in</div>
+<div class="cap"><span>one basket for</span></div></div>
+<div class="phone" style="background:linear-gradient(160deg,#2e5a38,#0e1a10)"><h3 style="color:#57e884">AFTER · BOXES OFF · +20% · NO FLICKER</h3>
+<div class="hook" style="top:12%">POV: every home<br>you've lived in ↑ TOP THIRD</div>
+<div class="cap fixed"><span>one basket for</span></div></div></div>
+<div style="margin-top:1.4vmin"><span class="chip g">DRAGGING BEATS DESCRIBING</span><span class="chip">EVERY TRACK STAYS HAND-EDITABLE</span></div>`,
+skill:`<div class="skill"><div class="card"><div class="mono" style="color:#f2d35c;font-size:1.5vmin">SAVED AS SKILL</div>
+<div class="big" style="margin:1vmin 0">caption-style</div>
+<div class="code"><b>style:</b> bold white · soft shadow
+<b>size:</b> <span class="g">+20% (fixed)</span>
+<b>boxes:</b> <span class="g">none</span>
+<b>gaps:</b> <span class="g">no flicker lines</span>
+<b>words:</b> 2–4 · lower third
+<b>hook:</b> top third, first 2.5s</div></div>
+<div class="card"><div class="big">Next video starts<br>already styled.</div>
+<p class="sub">Three photos, a voice-over and a song became a 47-second ad. The fix isn't re-explained — it's inherited. Ask for the style by name; captions land right from frame one.</p>
+<div style="margin-top:1.6vmin"><span class="chip g">47s AD ✓</span><span class="chip">PLAN → SHEET → SCENES → EDIT → SKILL</span></div></div></div>`
+};
+CONFIG.chapters.forEach(c=>{const d=document.createElement('div');d.className='panel';d.id='p-'+c.id;d.innerHTML=html[c.id];P.appendChild(d)});
+const ticks=document.getElementById('ticks');
+CONFIG.chapters.forEach(()=>{const d=document.createElement('div');d.className='tick';d.innerHTML='<i></i>';ticks.appendChild(d)});
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ease=x=>1-Math.pow(1-clamp(x,0,1),3);
+function setProgress(t){
+ t=clamp(t,0,1);
+ const n=CONFIG.chapters.length, pos=t*n, idx=Math.min(n-1,Math.floor(pos)), local=pos-idx;
+ CONFIG.chapters.forEach((c,i)=>{
+   const el=document.getElementById('p-'+c.id);
+   const enter=ease(local/0.16), exit=i===idx?ease((local-0.9)/0.1):0;
+   const on=i===idx;
+   el.style.opacity=on?String(Math.min(enter,1-exit)):0;
+   el.style.transform=on?`translateY(${(1-enter)*3}vmin)`:'';
+ });
+ const c=CONFIG.chapters[idx];
+ document.getElementById('chapName').textContent=c.name;
+ document.getElementById('chapNum').textContent=String(idx+1).padStart(2,'0')+'/06';
+ document.getElementById('footL').textContent=c.foot;
+ [...ticks.children].forEach((tk,i)=>{tk.firstChild.style.width=(i<idx?100:i===idx?local*100:0)+'%'});
+ const stamp=document.getElementById('stamp');
+ if(stamp&&idx===0){const s=ease((local-0.55)/0.2);stamp.style.opacity=s;stamp.style.transform=`rotate(-3deg) scale(${0.6+0.4*s})`}
+}
+window.__setProgress=setProgress;
+const q=new URLSearchParams(location.search);
+if(q.has('v')&&q.get('v')==='vertical')document.body.classList.add('vert');
+if(q.has('clean')){document.getElementById('chap').style.display='none'}
+setProgress(parseFloat(q.get('t')||'0'));
+</script></body></html>

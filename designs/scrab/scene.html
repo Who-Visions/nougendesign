@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Scrab — region grab to source, native</title>
+<style>
+@font-face{font-family:'Unbounded';src:url('fonts/Unbounded.ttf')}
+@font-face{font-family:'Chakra Petch';src:url('fonts/ChakraPetch-SemiBold.ttf');font-weight:600}
+@font-face{font-family:'Chakra Petch';src:url('fonts/ChakraPetch-Bold.ttf');font-weight:700}
+@font-face{font-family:'JetBrains Mono';src:url('fonts/JetBrainsMono.ttf')}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#07090c;overflow:hidden;font-family:'Chakra Petch',sans-serif}
+#stage{position:absolute;inset:0;background:radial-gradient(120% 90% at 30% 20%,#0d1512 0%,#07090c 60%)}
+.panel{position:absolute;border:1px solid #2a3a32;border-radius:14px;background:#0b100e;overflow:hidden}
+.ptitle{font-family:'JetBrains Mono',monospace;font-size:15px;letter-spacing:2px;color:#8fae9c;padding:10px 14px;border-bottom:1px solid #1c2a22;display:flex;justify-content:space-between}
+.ptitle b{color:#37e08b}
+.headline{padding:9px 14px;border-bottom:1px solid #141f19;color:#d8e6dc;font-size:19px;font-weight:600;white-space:nowrap}
+.headline span{color:#e8b93e;font-family:'JetBrains Mono',monospace;font-size:14px;margin-right:10px}
+.slot{position:absolute;border:2px dashed #33473b;border-radius:14px;background:rgba(20,32,25,.35)}
+.slotlabel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;letter-spacing:3px;color:#4d6a58;font-size:17px}
+#marquee{position:absolute;border:2px dashed #e8b93e;background:rgba(232,185,62,.10);border-radius:4px;display:none;z-index:30}
+#marquee::after{content:'';position:absolute;right:-7px;bottom:-7px;width:12px;height:12px;background:#e8b93e;border-radius:2px}
+#cursor{position:absolute;width:26px;height:26px;z-index:40;pointer-events:none}
+#cursor svg{filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
+.grab{position:absolute;border:2px solid #37e08b;border-radius:10px;overflow:hidden;background:#0b100e;z-index:25;display:none;box-shadow:0 18px 50px rgba(0,0,0,.65)}
+.grab .inner{position:absolute;left:0;top:0;transform-origin:0 0}
+.badge{position:absolute;top:10px;right:10px;z-index:5;background:#0a2e3d;border:1px solid #39c2e8;color:#aee9ff;
+ font-family:'JetBrains Mono',monospace;font-size:14px;letter-spacing:1px;padding:5px 10px;border-radius:6px;display:none}
+.froze{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(57,194,232,.05) 0 2px,transparent 2px 5px);display:none;z-index:4}
+#hud{position:absolute;left:0;right:0;bottom:0;height:86px;background:rgba(5,8,7,.92);border-top:1px solid #22352a;
+ display:flex;align-items:center;gap:34px;padding:0 36px;font-family:'JetBrains Mono',monospace;color:#cfe3d6;z-index:50}
+#hud .brand{font-family:'Unbounded',sans-serif;font-size:21px;color:#37e08b;letter-spacing:1px}
+#hud .brand i{color:#e8b93e;font-style:normal}
+#hud .cell{font-size:16px;line-height:1.35}
+#hud .cell small{display:block;color:#6d8a78;font-size:11px;letter-spacing:2px}
+#hud .state{color:#e8b93e;font-weight:700}
+.dot{position:absolute;border-radius:50%;background:#37e08b;opacity:.85}
+.ring{position:absolute;border:1px solid rgba(55,224,139,.4);border-radius:50%}
+</style></head><body>
+<div id="stage"></div>
+<div id="hud">
+ <div class="brand">SCRAB<i>.</i></div>
+ <div class="cell"><small>STATE</small><span class="state" id="hState">IDLE</span></div>
+ <div class="cell"><small>SOURCE</small><span id="hSrc">—</span></div>
+ <div class="cell"><small>REGION x,y · w×h</small><span id="hRegion">—</span></div>
+ <div class="cell"><small>DESKTOP CLOCK</small><span id="hClock">00:00.0</span></div>
+</div>
+<script>
+const CONFIG={
+ durationMs:12000,
+ fonts:{display:'Unbounded',secondary:'Chakra Petch',mono:'JetBrains Mono'},
+ colors:{green:'#37e08b',gold:'#e8b93e',ice:'#39c2e8',obsidian:'#07090c'},
+ grabs:[
+  {label:'WIRE REGION', source:'wire-feed window', kind:'region',
+   region:{x:0.04,y:0.30,w:0.56,h:0.34}, slot:0,
+   select:[1000,2600], lock:[2600,3000], fly:[3000,4200]},
+  {label:'WEATHER WINDOW', source:'weather-map window', kind:'window',
+   region:{x:0.66,y:0.08,w:0.31,h:0.52}, slot:1,
+   select:[5000,6400], lock:[6400,6800], fly:[6800,8000]},
+ ],
+ headlines:['G20 LEADERS CONVENE IN DORAL','NINE PLANTS IDLED AT STELLANTIS','META SERVICES RECOVERING','XBOX REVERSES GTA6 BAN','JPMORGAN AI CEILING WARNING','ISRAEL OPENS OCT 7 INQUIRY','SOUTH KOREA FREE AI FOR ALL','AGENTPHONE LAUNCHES'],
+};
+window.__config=CONFIG;
+const q=new URLSearchParams(location.search);
+const VERTICAL=q.get('v')==='vertical';
+const W=VERTICAL?1080:1920, H=VERTICAL?1920:1080;
+const stage=document.getElementById('stage');
+stage.style.width=W+'px'; stage.style.height=H+'px';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const seg=(ms,a,b)=>clamp((ms-a)/(b-a),0,1);
+const easeInOutCubic=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const easeOutExpo=x=>1-Math.pow(2,-10*x);
+const lerp=(a,b,x)=>a+(b-a)*x;
+function mulberry32(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const HUD=86, PAD=36;
+const desk=VERTICAL?{x:PAD,y:PAD,w:W-2*PAD,h:1000}:{x:PAD,y:PAD,w:1180,h:H-HUD-2*PAD};
+const slots=VERTICAL?
+ [{x:PAD,y:1072,w:(W-2*PAD-24)/2,h:660},{x:PAD+(W-2*PAD+24)/2,y:1072,w:(W-2*PAD-24)/2,h:660}]:
+ [{x:1252,y:PAD,w:W-1252-PAD,h:(H-HUD-2*PAD-24)/2},{x:1252,y:PAD+(H-HUD-2*PAD+24)/2,w:W-1252-PAD,h:(H-HUD-2*PAD-24)/2}];
+function el(cls,parent,css){const d=document.createElement('div');d.className=cls;if(css)d.style.cssText=css;(parent||stage).appendChild(d);return d}
+function rectCss(r){return `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`}
+const deskEl=el('panel',stage,rectCss(desk)+';border-color:#3a5546;background:#0a0f0d');
+el('',deskEl,'position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(55,224,139,.025) 0 14px,transparent 14px 28px)');
+const deskBar=el('ptitle',deskEl,'position:relative;z-index:2');
+deskBar.innerHTML='<span><b>●</b> DESKTOP — LIVE</span><span id="deskClock"></span>';
+const wire={x:desk.x+desk.w*0.03,y:desk.y+desk.h*0.10,w:desk.w*0.60,h:desk.h*0.62};
+const wireEl=el('panel',stage,rectCss(wire)+';z-index:3');
+el('ptitle',wireEl).innerHTML='<span><b>WIRE</b> FEED</span><span>LIVE</span>';
+const wireBody=el('',wireEl,'position:absolute;left:0;right:0;top:42px;bottom:0;overflow:hidden');
+const wireScroll=el('',wireBody,'position:absolute;left:0;right:0;top:0');
+CONFIG.headlines.concat(CONFIG.headlines).forEach((h,i)=>{
+ const d=el('headline',wireScroll);d.innerHTML=`<span>${String(8+Math.floor(i/2)).padStart(2,'0')}:${i%2?'30':'00'}</span>${h}`;});
+const wx={x:desk.x+desk.w*0.66,y:desk.y+desk.h*0.08,w:desk.w*0.31,h:desk.h*0.52};
+const wxEl=el('panel',stage,rectCss(wx)+';z-index:3');
+el('ptitle',wxEl).innerHTML='<span><b>WEATHER</b> MAP</span><span>RADAR</span>';
+const wxBody=el('',wxEl,'position:absolute;left:0;right:0;top:42px;bottom:0;overflow:hidden;background:radial-gradient(80% 80% at 50% 45%,#10241a,#0a0f0d)');
+const rnd=mulberry32(42), wxDots=[];
+for(let i=0;i<26;i++){const d=el('dot',wxBody);const px=rnd(),py=rnd(),s=4+rnd()*9;
+ d.style.cssText=`left:${px*100}%;top:${py*100}%;width:${s}px;height:${s}px`;wxDots.push({d,ph:rnd()*6.28});}
+const sweep=el('',wxBody,'position:absolute;left:50%;top:45%;width:46%;height:2px;background:linear-gradient(90deg,rgba(55,224,139,.9),transparent);transform-origin:0 50%');
+[0.32,0.62,0.92].forEach(f=>{const r=el('ring',wxBody);const s=f*100;
+ r.style.cssText=`left:${50-s/2}%;top:${45-s/2}%;width:${s}%;height:${s}%`;});
+const rd={x:desk.x+desk.w*0.03,y:desk.y+desk.h*0.76,w:desk.w*0.60,h:desk.h*0.20};
+const rdEl=el('panel',stage,rectCss(rd)+';z-index:3');
+el('ptitle',rdEl).innerHTML='<span><b>RUNDOWN</b> — EVENING</span><span id="rdCount"></span>';
+el('',rdEl,'padding:12px 14px;color:#9db8a8;font-size:18px').textContent='A-block locked · chairs woven · tosses dynamic';
+slots.forEach((s,i)=>{const d=el('slot',stage,rectCss(s));
+ const l=el('slotlabel',d);l.textContent='SOURCE SLOT '+(i+1);});
+const marquee=el('',stage);marquee.id='marquee';
+const cursor=el('',stage);cursor.id='cursor';
+cursor.innerHTML='<svg width="26" height="26" viewBox="0 0 26 26"><path d="M4 2 L22 13 L13 15 L9 24 Z" fill="#fff" stroke="#07090c" stroke-width="1.6"/></svg>';
+function buildGrab(g){
+ const r={x:desk.x+desk.w*g.region.x,y:desk.y+desk.h*g.region.y,w:desk.w*g.region.w,h:desk.h*g.region.h};
+ const p=el('grab',stage);
+ const inner=el('inner',p);inner.style.width=r.w+'px';inner.style.height=r.h+'px';
+ if(g.kind==='region'){
+   el('ptitle',inner).innerHTML='<span><b>WIRE</b> FEED — GRABBED</span>';
+   CONFIG.headlines.slice(2,6).forEach((h,i)=>{const d=el('headline',inner);
+     d.innerHTML=`<span>${String(9+Math.floor(i/2)).padStart(2,'0')}:${i%2?'30':'00'}</span>${h}`;});
+ }else{
+   el('ptitle',inner).innerHTML='<span><b>WEATHER</b> MAP — GRABBED</span><span>RADAR</span>';
+   const b=el('',inner,'position:absolute;left:0;right:0;top:42px;bottom:0;background:radial-gradient(80% 80% at 50% 45%,#10241a,#0a0f0d)');
+   const r2=mulberry32(42);
+   for(let i=0;i<26;i++){const d=el('dot',b);const px=r2(),py=r2(),s=4+r2()*9;
+     d.style.cssText=`left:${px*100}%;top:${py*100}%;width:${s}px;height:${s}px`;}
+   [0.32,0.62,0.92].forEach(f=>{const rr=el('ring',b);const s=f*100;
+     rr.style.cssText=`left:${50-s/2}%;top:${45-s/2}%;width:${s}%;height:${s}%`;});
+ }
+ const froze=el('froze',p);
+ const badge=el('badge',p);
+ return {g,r,p,inner,froze,badge};
+}
+const grabs=CONFIG.grabs.map(buildGrab);
+const hState=document.getElementById('hState'),hSrc=document.getElementById('hSrc'),
+      hRegion=document.getElementById('hRegion'),hClock=document.getElementById('hClock');
+const fmtClock=ms=>{const s=ms/1000;return '00:'+String(Math.floor(s)).padStart(2,'0')+'.'+Math.floor((s%1)*10)};
+function render(t){
+ const ms=t*CONFIG.durationMs;
+ wireScroll.style.transform=`translateY(${-(ms*0.045)%336}px)`;
+ sweep.style.transform=`rotate(${(ms*0.09)%360}deg)`;
+ wxDots.forEach(o=>o.d.style.opacity=0.35+0.6*Math.abs(Math.sin(ms/700+o.ph)));
+ document.getElementById('deskClock').textContent=fmtClock(ms);
+ document.getElementById('rdCount').textContent='chunks '+(14+Math.floor(ms/1500));
+ hClock.textContent=fmtClock(ms);
+ let state='IDLE — DESKTOP LIVE',src='—',regionTxt='—';
+ let cursorPos={x:desk.x+desk.w*0.5,y:desk.y+desk.h*0.9};
+ marquee.style.display='none';
+ grabs.forEach(({g,r,p,inner,froze,badge})=>{
+   const slot=slots[g.slot];
+   const selP=seg(ms,g.select[0],g.select[1]);
+   const flyP=easeInOutCubic(seg(ms,g.fly[0],g.fly[1]));
+   if(ms<g.select[0]){p.style.display='none';return;}
+   if(ms<g.lock[0]){
+     const e=easeOutExpo(selP);
+     const cur={x:r.x,y:r.y,w:r.w*e,h:r.h*e};
+     marquee.style.display='block';
+     marquee.style.left=cur.x+'px';marquee.style.top=cur.y+'px';
+     marquee.style.width=cur.w+'px';marquee.style.height=cur.h+'px';
+     cursorPos={x:cur.x+cur.w,y:cur.y+cur.h};
+     state='SELECTING REGION';src=g.source;
+     regionTxt=`${Math.round(r.x)},${Math.round(r.y)} · ${Math.round(cur.w)}×${Math.round(cur.h)}`;
+     p.style.display='none';return;
+   }
+   p.style.display='block';
+   const cur={x:lerp(r.x,slot.x,flyP),y:lerp(r.y,slot.y,flyP),
+              w:lerp(r.w,slot.w,flyP),h:lerp(r.h,slot.h,flyP)};
+   p.style.left=cur.x+'px';p.style.top=cur.y+'px';
+   p.style.width=cur.w+'px';p.style.height=cur.h+'px';
+   inner.style.transform=`scale(${cur.w/r.w},${cur.h/r.h})`;
+   const flash=ms<g.lock[1]?1-seg(ms,g.lock[0],g.lock[1]):0;
+   p.style.boxShadow=`0 18px 50px rgba(0,0,0,.65),0 0 ${60*flash}px rgba(55,224,139,${0.85*flash})`;
+   const placed=ms>=g.fly[1];
+   froze.style.display=placed?'block':'none';
+   badge.style.display=placed?'block':'none';
+   if(placed)badge.textContent='❄ FREEZE '+fmtClock(g.lock[0]);
+   if(ms<g.fly[1]){
+     state=ms<g.lock[1]?'GRABBED — SOURCE CREATED':'FLYING TO SLOT '+(g.slot+1);
+     src=g.source;
+     regionTxt=`${Math.round(r.x)},${Math.round(r.y)} · ${Math.round(r.w)}×${Math.round(r.h)}`;
+     cursorPos={x:cur.x+cur.w,y:cur.y+cur.h};
+   }else if(g===CONFIG.grabs[CONFIG.grabs.length-1]){
+     state='2 SOURCES FROZEN — DESKTOP STILL LIVE';src='slot 1 + slot 2';
+     regionTxt='freeze holds · desktop ticks';
+   }
+ });
+ cursor.style.left=cursorPos.x+'px';cursor.style.top=cursorPos.y+'px';
+ hState.textContent=state;hSrc.textContent=src;hRegion.textContent=regionTxt;
+}
+window.__setProgress=t=>render(clamp(t,0,1));
+render(clamp(parseFloat(q.get('t')||'0'),0,1));
+</script></body></html>

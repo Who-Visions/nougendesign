@@ -1,0 +1,56 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Unbounded;src:url(fonts/Unbounded.ttf);font-weight:200 900}
+@font-face{font-family:'Chakra Petch';src:url(fonts/ChakraPetch-Bold.ttf);font-weight:700}
+@font-face{font-family:'JetBrains Mono';src:url(fonts/JetBrainsMono.ttf)}
+*{margin:0;box-sizing:border-box}body{background:#05050a;overflow:hidden;font-family:'Chakra Petch';color:#ededed}
+#stage{position:relative;width:1920px;height:1080px;background:radial-gradient(1200px 700px at 30% 20%,#0a1f16,#05050a 70%)}
+body.v #stage{width:1080px;height:1920px}
+#title{position:absolute;left:70px;top:56px;font-family:Unbounded;font-weight:800;font-size:64px;line-height:1.05}
+#title b{color:#39ff88}#title i{color:#cfaf5a;font-style:normal}
+.hud{position:absolute;right:70px;top:64px;font-family:'JetBrains Mono';font-size:24px;letter-spacing:2px;color:#96a59b}
+#desk{position:absolute;left:70px;top:270px;width:1180px;height:640px;border:3px solid #3c5a4b;border-radius:24px;background:#0a0c10;overflow:hidden;padding:40px}
+body.v #desk{width:940px;height:1000px;top:340px}
+.line{height:34px;border-radius:8px;background:#1c2b22;margin-bottom:26px}
+.line.g{background:#cfaf5a55}.line.n{background:#39ff8855}
+#sel{position:absolute;border:4px dashed #cfaf5a;border-radius:10px;background:#cfaf5a22}
+#sel .tag{position:absolute;top:-44px;left:0;font-family:'JetBrains Mono';font-size:24px;color:#cfaf5a}
+#placed{position:absolute;right:70px;top:270px;width:470px;border:3px solid #39ff88;border-radius:20px;background:#07120d;padding:30px;overflow:hidden}
+body.v #placed{top:1420px;left:70px;width:940px}
+#placed .h{font-family:Unbounded;font-size:30px;font-weight:800;margin-bottom:20px}
+#file{position:absolute;left:70px;bottom:90px;font-family:'JetBrains Mono';font-size:27px;color:#96a59b}
+body.v #file{bottom:70px}
+#file b{color:#39ff88}
+</style></head><body><div id="stage">
+<div id="title">SCREEN <b>GRAB</b><br><i>REGION TO SOURCE</i></div><div class="hud">INSTRUMENT · SCRAB</div>
+<div id="desk"></div><div id="placed"><div class="h">IMAGE SOURCE</div><div id="thumb"></div></div>
+<div id="file"></div></div>
+<script>
+const CONFIG={durationMs:12000,fonts:{display:'Unbounded',secondary:'Chakra Petch',mono:'JetBrains Mono'},
+ region:{x:0.18,y:0.30,w:0.55,h:0.38},selectMs:[1500,4500],grabAtMs:5000,placeMs:[5500,8000],
+ fileName:'grab-2026-12-14-0927.png'};
+window.__config=CONFIG;
+const q=new URLSearchParams(location.search);if(q.has('v'))document.body.classList.add('v');
+const $=id=>document.getElementById(id);
+const lines=[0.85,0.6,0.92,0.45,0.78,0.55,0.88,0.4,0.7,0.95,0.5,0.66];
+$('desk').innerHTML=lines.map((w,i)=>'<div class="line '+(i===3?'g':i===4?'n':'')+'" style="width:'+(w*100)+'%"></div>').join('')+'<div id="sel"><div class="tag"></div></div>';
+function state(t){return{phase:t<CONFIG.selectMs[0]?'IDLE':t<CONFIG.grabAtMs?'SELECTING':t<CONFIG.placeMs[1]?'GRABBED':'PLACED',
+ selectP:Math.max(0,Math.min(1,(t-CONFIG.selectMs[0])/(CONFIG.selectMs[1]-CONFIG.selectMs[0])))};}
+window.__grab={state};
+function render(t01){const t=t01*CONFIG.durationMs,s=state(t),desk=$('desk'),sel=$('sel');
+ const dw=desk.clientWidth-80,dh=desk.clientHeight-80,r=CONFIG.region,p=s.selectP;
+ const ease=1-Math.pow(1-p,3);
+ sel.style.left=(40+r.x*dw)+'px';sel.style.top=(40+r.y*dh)+'px';
+ sel.style.width=(r.w*dw*ease)+'px';sel.style.height=(r.h*dh*ease)+'px';
+ sel.style.opacity=p>0?1:0;
+ sel.querySelector('.tag').textContent=Math.round(r.w*dw*ease)+' × '+Math.round(r.h*dh*ease);
+ const placed=t>=CONFIG.placeMs[0];
+ $('placed').style.opacity=placed?1:0.25;
+ const pu=placed?Math.min(1,(t-CONFIG.placeMs[0])/400):0;
+ $('placed').style.transform='scale('+(0.92+0.08*pu)+')';
+ $('thumb').innerHTML=placed?lines.slice(3,7).map((w,i)=>'<div class="line '+(i===0?'g':'n')+'" style="width:'+(w*100)+'%"></div>').join(''):'<div style="color:#96a59b;font-size:26px">waiting for grab…</div>';
+ $('file').innerHTML='PHASE <b>'+s.phase+'</b>'+(t>=CONFIG.grabAtMs?' · SAVED <b>'+CONFIG.fileName+'</b> · distinct file per grab':' · hotkey → drag region → Enter');
+}
+window.__setProgress=render;
+if(q.has('t'))render(parseFloat(q.get('t')));else if(!q.has('clean')){let st=performance.now();
+ (function loop(n){render(((n-st)%CONFIG.durationMs)/CONFIG.durationMs);requestAnimationFrame(loop);})(st);}else render(0);
+</script></body></html>
