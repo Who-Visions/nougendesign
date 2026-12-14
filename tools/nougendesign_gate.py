@@ -54,6 +54,11 @@ def audit_inputs(spec: dict[str, Any]) -> list[str]:
     findings: list[str] = []
     if not colours:
         findings.append("design.json has no hex colour tokens; nothing to audit")
+    for key, value in tokens.items():
+        # Anything written as "#..." claims to be a hex colour. If it does
+        # not parse, the audit would silently skip it.
+        if isinstance(value, str) and value.strip().startswith("#") and key not in colours:
+            findings.append(f"Token {key} looks like a hex colour but does not parse: {value!r}")
     for key in color_harmony.RAMP_KEYS:
         if key in tokens and key not in colours and not _is_css_colour(tokens[key]):
             findings.append(f"Surface token {key} is not a colour: {tokens[key]!r}")
