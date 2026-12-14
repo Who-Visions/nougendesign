@@ -1,0 +1,66 @@
+:root {
+  --accent: #0961bd;
+  --accent-2: #ffd27d;
+  --accent-cyan: #006c8e;
+  --accent-green: #00722a;
+  --accent-purple: #614aa5;
+  --accent-rgb: 242, 184, 75;
+  --bg: #f2f5fb;
+  --bg-gradient: var(--bg);
+  --cluster-gap: 0.75rem;
+  --control-ink: #ffffff;
+  --crit: #c0392b;
+  --danger: #a02e40;
+  --fleet-card-min: 20rem;
+  --focus: #0961bd;
+  --font-main: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: Cascadia Code, Consolas, monospace;
+  --good: #1a7f4b;
+  --line: #b9bec6;
+  --line-body: 1.5;
+  --line-glow: #464654;
+  --motion-ease: ease-out;
+  --motion-fast: 110ms;
+  --muted: #494d54;
+  --panel: #e7ecf1;
+  --panel-2: #dadee5;
+  --panel-hover: #ccd1d9;
+  --panel-solid: #e7ecf1;
+  --radius-lg: 12px;
+  --radius-md: 8px;
+  --radius-sm: 5px;
+  --reading-measure: 65ch;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --surface-1: #fcfcfb;
+  --surface-2: #f2f2ef;
+  --target-min: 1.5rem;
+  --target-touch: 2.75rem;
+  --text: #0f1216;
+  --text-muted: #78776f;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --type-body: 0.875rem;
+  --type-meta: 0.75rem;
+  --warn: #f2b84b;
+  --warn-native: #b06b00;
+  --workbench-width: 87.5rem;
+}
+:root[data-theme="light"] {
+
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

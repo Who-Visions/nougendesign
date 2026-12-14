@@ -1,0 +1,31 @@
+{
+  "description": "Dark glass cockpit for NouGenEye: near-black green ground, translucent panels, signal green HUD accent with a cyan cockpit secondary.",
+  "dialect": "nougendesigns/v0",
+  "entry": {
+    "prose": "DESIGN.md",
+    "tokens": "tokens.css"
+  },
+  "name": "nougen-eye",
+  "provenance": [
+    {
+      "kind": "observed",
+      "note": "Native CSS custom properties harvested; repo-native values preserved under brand token names.",
+      "source": "nougeneye/style.css"
+    },
+    {
+      "kind": "inferred",
+      "note": "Surface ramp and semantic signal hues synthesized for WCAG and OKLCH separation; not read from the repo.",
+      "source": "nd.py synth #39ff88 --mode dark"
+    }
+  ],
+  "schemaVersion": "od-design-system-project/v1",
+  "sourceDigest": "57dde4639ec57eeac7f84c418ea067b0ef55bb246cd96ae4c05a4cbbf380b7d8",
+  "surfaces": {
+    "ground": "--bg",
+    "ink": "--text"
+  },
+  "themes": [
+    "dark"
+  ],
+  "version": "1.0.0"
+}
