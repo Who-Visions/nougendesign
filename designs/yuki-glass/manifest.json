@@ -1,0 +1,31 @@
+{
+  "description": "Dark premium glass Cosplay Labs theme: near-black layers, muted rich gold, low-alpha glass.",
+  "dialect": "nougendesigns/v0",
+  "entry": {
+    "prose": "DESIGN.md",
+    "tokens": "tokens.css"
+  },
+  "name": "yuki-glass",
+  "provenance": [
+    {
+      "kind": "observed",
+      "note": "11 native color tokens harvested; originals preserved under --native-* names. Spacing and radii mapped from the same file.",
+      "source": "Yuki-Ai/yuki-app/yuki-app/components/Theme.js"
+    },
+    {
+      "kind": "inferred",
+      "note": "Ramp and semantic hues synthesized, not read from the repo.",
+      "source": "nd.py synth #E5B800 --mode dark"
+    }
+  ],
+  "schemaVersion": "od-design-system-project/v1",
+  "sourceDigest": "c0e5c3c886a3f1dae26f5ea3957d723e8af84987d38c669169b596017a0fcb57",
+  "surfaces": {
+    "ground": "--bg",
+    "ink": "--text"
+  },
+  "themes": [
+    "dark"
+  ],
+  "version": "1.0.0"
+}

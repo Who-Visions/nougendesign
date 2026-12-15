@@ -1,0 +1,31 @@
+{
+  "description": "Light high-contrast Cosplay Labs mobile theme: Icy Cyan, Fox Fire Orange, Neon Pink on white.",
+  "dialect": "nougendesigns/v0",
+  "entry": {
+    "prose": "DESIGN.md",
+    "tokens": "tokens.css"
+  },
+  "name": "yuki-cosplay",
+  "provenance": [
+    {
+      "kind": "observed",
+      "note": "10 native color tokens harvested; originals preserved under --native-* names. Spacing and radii mapped from the same file.",
+      "source": "Yuki-Ai/yuki-app/yuki-app/constants/Theme.js"
+    },
+    {
+      "kind": "inferred",
+      "note": "Ramp and semantic hues synthesized, not read from the repo.",
+      "source": "nd.py synth #00F0FF --mode light"
+    }
+  ],
+  "schemaVersion": "od-design-system-project/v1",
+  "sourceDigest": "7246b15745c29646d9af37cd5ac473b0dfea7380051aee09a1948c983d39a392",
+  "surfaces": {
+    "ground": "--bg",
+    "ink": "--text"
+  },
+  "themes": [
+    "light"
+  ],
+  "version": "1.0.0"
+}
