@@ -1,0 +1,44 @@
+:root {
+  --accent: #00F0FF;
+  --accent-cyan: #006b91;
+  --accent-green: #00722a;
+  --accent-purple: #614aa5;
+  --bg: #FFFFFF;
+  --control-ink: #1A1A1A;
+  --danger: #a02e40;
+  --focus: #007988;
+  --line: #E9ECEF;
+  --muted: #666666;
+  --native-accent: #FF69B4;
+  --native-background: #FFFFFF;
+  --native-border: #E9ECEF;
+  --native-error: #FF4500;
+  --native-primary: #00F0FF;
+  --native-secondary: #FF8C00;
+  --native-success: #32CD32;
+  --native-surface: #F8F9FA;
+  --native-text: #1A1A1A;
+  --native-text-secondary: #666666;
+  --panel: #F8F9FA;
+  --panel-2: #d7e0e1;
+  --panel-hover: #c8d3d4;
+  --panel-solid: #F8F9FA;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+  --text: #1A1A1A;
+}
+:root[data-theme="light"] {
+
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
