@@ -45,8 +45,8 @@ def shot(pg, t, path, tries=3):
             print("retry", path.name, e)
     raise RuntimeError(f"failed {path}")
 
-def stills(p):
-    b, pg = open_page(p, "?clean&t=0.5")
+def stills(p, pal=""):
+    b, pg = open_page(p, "?clean&t=0.5" + (f"&palette={pal}" if pal else ""))
     print("fonts:", json.dumps(pg.evaluate(FONT_CHECK, pg.evaluate("window.__config"))))
     for t in (0.35, 0.65, 0.9):
         shot(pg, t, OUT / f"vstill_{int(t*100):02d}.png"); print("still", t)
@@ -136,7 +136,7 @@ def verify(p, pal):
 if __name__ == "__main__":
     A = _argv(); step = A.step
     with sync_playwright() as p:
-        if step in ("stills", "all"): stills(p)
+        if step in ("stills", "all"): stills(p, A.palette)
         if step in ("frames", "all"): frames(p)
         if step == "beats": beats(p, A.palette, set(filter(None, A.force.split(","))))
         if step == "verify": ok = verify(p, A.palette)
