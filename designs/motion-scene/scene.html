@@ -85,6 +85,7 @@ const CONFIG = {
   palettes: {
     sky:   { accent:"#0EA5E9", accent2:"#38BDF8", hot:"#FDE047", ink:"#F0F9FF", dim:"#64748B" },
     ember: { accent:"#EA580C", accent2:"#FB923C", hot:"#FACC15", ink:"#FFF7ED", dim:"#78716C" },
+    frost: { bg:"#F4FBFF", accent:"#0891B2", accent2:"#0E7490", hot:"#0E7490", ink:"#06223A", dim:"#35566B", vig:"rgba(6,34,58,.18)", light:1 },
     mint:  { accent:"#059669", accent2:"#34D399", hot:"#F472B6", ink:"#ECFDF5", dim:"#6B7280" }
   },
   // Beats: t-ranges rendered as independent clips (scene is a pure function of t, so splits are exact).
@@ -141,6 +142,8 @@ root.setProperty('--display',`"${CONFIG.fonts.display}",sans-serif`);
 root.setProperty('--secondary',`"${CONFIG.fonts.secondary}",sans-serif`);
 root.setProperty('--mono',`"${CONFIG.fonts.mono}",monospace`);
 document.body.style.background=C.bg;$('stage').style.background=C.bg;
+if(C.light){const st=document.createElement('style');st.textContent='.chip,.ic{border-color:rgba(6,34,58,.4)!important;background:rgba(255,255,255,.6)!important}.hud{font-weight:600}';document.head.appendChild(st)}
+if(C.vig)$('vig').style.background=`radial-gradient(ellipse at 50% 50%,transparent 52%,${C.vig} 100%)`;
 
 // volumetric light field
 const VB=[{x:420,y:520,s:900,c:C.accent,a:.34},{x:1500,y:420,s:760,c:C.accent2,a:.26},{x:900,y:900,s:620,c:C.accent,a:.2},{x:1700,y:900,s:400,c:C.hot,a:.07}];
