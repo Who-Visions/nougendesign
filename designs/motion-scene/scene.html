@@ -81,6 +81,20 @@ const CONFIG = {
   subline:  "YOUR SUBLINE / LOCATION / DATE",
   chips:    ["LABEL ONE", "LABEL TWO", "LABEL THREE"],
   colors: { bg:"#050505", accent:"#7C3AED", accent2:"#A855F7", hot:"#FFB020", ink:"#F5F0FF", dim:"#6B7280" },
+  // Recolor variants: ?palette=<name> overrides colors only (same motion, different pixels).
+  palettes: {
+    sky:   { accent:"#0EA5E9", accent2:"#38BDF8", hot:"#FDE047", ink:"#F0F9FF", dim:"#64748B" },
+    ember: { accent:"#EA580C", accent2:"#FB923C", hot:"#FACC15", ink:"#FFF7ED", dim:"#78716C" },
+    frost: { bg:"#F4FBFF", accent:"#0891B2", accent2:"#0E7490", hot:"#0E7490", ink:"#06223A", dim:"#35566B", vig:"rgba(6,34,58,.18)", light:1 },
+    mint:  { accent:"#059669", accent2:"#34D399", hot:"#F472B6", ink:"#ECFDF5", dim:"#6B7280" }
+  },
+  // Beats: t-ranges rendered as independent clips (scene is a pure function of t, so splits are exact).
+  beats: [
+    { id:"build",  t0:0.00, t1:0.22 },   // rings draw, floor, panel in
+    { id:"title",  t0:0.22, t1:0.45 },   // title characters, matte subline
+    { id:"detail", t0:0.45, t1:0.70 },   // burst, chips, instruments
+    { id:"hold",   t0:0.70, t1:1.00 }    // settle + looping expressions
+  ],
   // System-installed families (no CDN). Swap for self-hosted @font-face families if desired.
   fonts: { display:"Segoe UI Black", secondary:"Segoe UI Semibold", mono:"Consolas" },
   hud: {
@@ -118,6 +132,8 @@ const BLOOM_R=[4,8,16,32,64], BLOOM_A=[.64,.16,.04,.01,.0025];
 const bloomText=(c,k=1)=>BLOOM_R.map((r,i)=>`0 0 ${r}px ${rgba(c,Math.min(1,BLOOM_A[i]*k*1.6))}`).join(',');
 const bloomSvg=(c,k=1)=>BLOOM_R.slice(0,4).map((r,i)=>`drop-shadow(0 0 ${r}px ${rgba(c,Math.min(1,BLOOM_A[i]*k*1.6))})`).join(' ');
 // ============================ BUILD ============================
+const Q0=new URLSearchParams(location.search);
+if(Q0.has('palette')&&CONFIG.palettes[Q0.get('palette')])Object.assign(CONFIG.colors,CONFIG.palettes[Q0.get('palette')]);
 const C=CONFIG.colors, $=id=>document.getElementById(id);
 const root=document.documentElement.style;
 root.setProperty('--accent',C.accent);root.setProperty('--accent2',C.accent2);root.setProperty('--hot',C.hot);
@@ -126,6 +142,8 @@ root.setProperty('--display',`"${CONFIG.fonts.display}",sans-serif`);
 root.setProperty('--secondary',`"${CONFIG.fonts.secondary}",sans-serif`);
 root.setProperty('--mono',`"${CONFIG.fonts.mono}",monospace`);
 document.body.style.background=C.bg;$('stage').style.background=C.bg;
+if(C.light){const st=document.createElement('style');st.textContent='.chip,.ic{border-color:rgba(6,34,58,.4)!important;background:rgba(255,255,255,.6)!important}.hud{font-weight:600}';document.head.appendChild(st)}
+if(C.vig)$('vig').style.background=`radial-gradient(ellipse at 50% 50%,transparent 52%,${C.vig} 100%)`;
 
 // volumetric light field
 const VB=[{x:420,y:520,s:900,c:C.accent,a:.34},{x:1500,y:420,s:760,c:C.accent2,a:.26},{x:900,y:900,s:620,c:C.accent,a:.2},{x:1700,y:900,s:400,c:C.hot,a:.07}];
@@ -298,6 +316,11 @@ function render(t){
 // ============================ API ============================
 window.__setProgress=t=>{render(t);$('scrub').value=Math.round(T*1000)};
 window.__config=CONFIG;
+// Font verification: true when the family renders differently from the generic fallback (i.e. is really installed/loaded)
+window.__fontsReady=async()=>{await document.fonts.ready;const c=document.createElement('canvas').getContext('2d');
+  const w=(f,g)=>{c.font=`40px ${f?'"'+f+'",':''}${g}`;return c.measureText('Wm@iO0il').width};
+  const out={};for(const [k,f] of Object.entries(CONFIG.fonts)){out[k]=w(f,'serif')!==w(null,'serif')||w(f,'monospace')!==w(null,'monospace')}
+  return out};
 function fitStage(){const s=Math.min(innerWidth/1920,innerHeight/1080);$('fit').style.transform=`scale(${s})`}
 addEventListener('resize',fitStage);fitStage();
 const q=new URLSearchParams(location.search);
