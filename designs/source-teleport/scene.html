@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Source Teleport — fleet handoff packet</title>
+<style>
+@font-face{font-family:"Unbounded";src:url("fonts/Unbounded.ttf") format("truetype");font-weight:200 900}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-SemiBold.ttf") format("truetype");font-weight:600}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-Bold.ttf") format("truetype");font-weight:700}
+@font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono.ttf") format("truetype");font-weight:100 800}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow:hidden;background:#050505}
+#stage{position:relative;overflow:hidden;color:#f2f5ee;font-family:"Chakra Petch",sans-serif;
+ background:radial-gradient(1100px 700px at 18% 8%,rgba(46,204,113,.20),transparent 62%),
+            radial-gradient(900px 700px at 88% 90%,rgba(212,175,55,.16),transparent 60%),#070907}
+body.h #stage{width:1920px;height:1080px} body.v #stage{width:1080px;height:1920px}
+#floor{position:absolute;left:-300px;right:-300px;bottom:-30px;height:430px;transform:rotateX(64deg);transform-origin:50% 100%;
+ background:repeating-linear-gradient(90deg,rgba(46,204,113,.30) 0 2px,transparent 2px 120px),
+            repeating-linear-gradient(0deg,rgba(46,204,113,.26) 0 2px,transparent 2px 120px);
+ -webkit-mask-image:linear-gradient(to top,black 50%,transparent 98%);mask-image:linear-gradient(to top,black 50%,transparent 98%);opacity:.45}
+h1{position:absolute;font-family:"Unbounded";font-weight:800;letter-spacing:.04em}
+body.h h1{left:90px;top:56px;font-size:58px} body.v h1{left:64px;top:64px;font-size:52px}
+h1 .g{color:#2ecc71} h1 .gold{color:#d4af37}
+#sub{position:absolute;font-family:"JetBrains Mono";color:#9fb8a4;letter-spacing:.14em}
+body.h #sub{left:94px;top:140px;font-size:21px} body.v #sub{left:68px;top:146px;font-size:20px}
+.node{position:absolute;border:2px solid rgba(46,204,113,.45);border-radius:22px;
+ background:linear-gradient(160deg,rgba(20,32,22,.92),rgba(10,14,10,.94));box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.node .nm{position:absolute;left:26px;top:20px;font-family:"Unbounded";font-weight:700;font-size:30px;letter-spacing:.05em}
+.node .role{position:absolute;left:28px;top:66px;font-family:"JetBrains Mono";font-size:17px;color:#9fb8a4;letter-spacing:.12em}
+.node .st{position:absolute;right:24px;top:24px;font-family:"JetBrains Mono";font-size:17px;padding:6px 14px;border-radius:999px;
+ border:1px solid rgba(212,175,55,.6);color:#d4af37}
+.node.live{border-color:#2ecc71;box-shadow:0 0 0 2px rgba(46,204,113,.35),0 24px 70px rgba(46,204,113,.22)}
+.node.live .st{background:#2ecc71;color:#04140a;border-color:#2ecc71;font-weight:700}
+#card{position:absolute;left:0;top:0;width:400px;height:300px;border-radius:18px;z-index:5;
+ background:linear-gradient(150deg,#12351f,#0a1f12 60%,#08130b);border:2px solid #d4af37;
+ box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 44px rgba(212,175,55,.25);will-change:transform,opacity}
+#card .ct{position:absolute;left:24px;top:18px;font-family:"Unbounded";font-weight:800;font-size:27px}
+#card .cs{position:absolute;left:26px;top:60px;font-family:"JetBrains Mono";font-size:16px;color:#cfe6d4;letter-spacing:.1em}
+#orbit{position:absolute;left:34px;top:104px;width:150px;height:150px;border:2px dashed rgba(46,204,113,.55);border-radius:50%}
+#dot{position:absolute;width:30px;height:30px;border-radius:50%;background:#d4af37;box-shadow:0 0 26px rgba(212,175,55,.9)}
+#phase{position:absolute;left:214px;top:118px;font-family:"JetBrains Mono";font-size:21px;line-height:1.65;color:#e8f3e9}
+#phase b{color:#2ecc71}
+#packet{position:absolute;z-index:6;font-family:"JetBrains Mono";font-size:17px;color:#04140a;background:#d4af37;
+ padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 14px 40px rgba(212,175,55,.45);white-space:nowrap}
+#hud{position:absolute;font-family:"JetBrains Mono";font-size:20px;line-height:1.7;color:#dfeee1;
+ border:1px solid rgba(46,204,113,.4);border-radius:16px;padding:18px 24px;background:rgba(6,12,7,.88)}
+body.h #hud{left:90px;bottom:64px} body.v #hud{left:64px;right:64px;bottom:64px;font-size:21px}
+#hud b{color:#2ecc71} #hud .gold{color:#d4af37}
+#wire{position:absolute;inset:0;z-index:1;pointer-events:none}
+</style></head>
+<body class="h"><div id="stage">
+<div id="floor"></div><svg id="wire"></svg>
+<h1>SOURCE <span class="g">TELE</span><span class="gold">PORT</span></h1>
+<div id="sub">FLEET HANDOFF PACKET · STATE PRESERVED · NO CAPTURE CARD, NO RE-RENDER</div>
+<div id="nodes"></div>
+<div id="card"><div class="ct">NOU GEN NEWS</div><div class="cs">sourceId: nou-desk-card · scene: morning</div>
+ <div id="orbit"></div><div id="dot"></div><div id="phase"></div></div>
+<div id="packet"></div>
+<div id="hud"></div>
+</div>
+<script>
+"use strict";
+/* CONFIG — one object. Teleport pattern absorbed clean-room: a named feed
+   (Identifier) sent from one instance, received as a source on another.
+   Native twist: we ship the STATE PACKET, not pixels — receiver re-renders
+   deterministically from t, so animation phase is continuous across hops. */
+const CONFIG={
+ durationMs:10000,
+ fonts:{display:"Unbounded",body:"Chakra Petch",mono:"JetBrains Mono"},
+ identifier:"nou-desk-card", quality:90,
+ periodMs:2400,
+ nodes:[
+  {id:"nou-box", label:"NOU BOX", role:"SENDER · THIS VM"},
+  {id:"phoebus", label:"PHOEBUS", role:"RECEIVER · MAC MINI"},
+  {id:"blade",   label:"BLADE",   role:"RECEIVER · FLEET NODE"}],
+ hops:[
+  {atMs:3000, from:0, to:1, latencyMs:42,  flightMs:900},
+  {atMs:7000, from:1, to:2, latencyMs:118, flightMs:900}],
+ packetBytes:1843
+};
+window.__config=CONFIG;
+const V=new URLSearchParams(location.search).has("v");
+document.body.className=V?"v":"h";
+const W=V?1080:1920,H=V?1920:1080;
+const RECTS=V?[{x:140,y:300,w:800,h:430},{x:140,y:790,w:800,h:430},{x:140,y:1280,w:800,h:430}]
+             :[{x:90,y:300,w:540,h:470},{x:690,y:300,w:540,h:470},{x:1290,y:300,w:540,h:470}];
+const nodesEl=document.getElementById("nodes"),nodeEls=[];
+CONFIG.nodes.forEach((n,i)=>{const r=RECTS[i],d=document.createElement("div");d.className="node";
+ d.style.cssText=`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
+ d.innerHTML=`<div class="nm">${n.label}</div><div class="role">${n.role}</div><div class="st">IDLE</div>`;
+ nodesEl.appendChild(d);nodeEls.push(d);});
+const wire=document.getElementById("wire");wire.setAttribute("viewBox",`0 0 ${W} ${H}`);
+const ctr=i=>({x:RECTS[i].x+RECTS[i].w/2,y:RECTS[i].y+RECTS[i].h/2});
+let paths="";
+for(let i=0;i<2;i++){const a=ctr(i),b=ctr(i+1),mx=(a.x+b.x)/2,my=Math.min(a.y,b.y)-(V?40:150);
+ paths+=`<path d="M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}" fill="none" stroke="rgba(212,175,55,.5)" stroke-width="3" stroke-dasharray="10 12"/>`;}
+wire.innerHTML=paths;
+const phaseAt=t=>2*Math.PI*((t%CONFIG.periodMs)/CONFIG.periodMs);
+const cardHome=i=>({x:RECTS[i].x+(RECTS[i].w-400)/2,y:RECTS[i].y+130});
+function ownerAt(t){let o=0;for(const h of CONFIG.hops)if(t>=h.atMs+h.flightMs)o=h.to;return o;}
+function flightAt(t){for(const h of CONFIG.hops)if(t>=h.atMs&&t<h.atMs+h.flightMs)return h;return null;}
+const easeInOut=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+const clamp01=u=>Math.max(0,Math.min(1,u));
+function checksum(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}
+ return h.toString(16).padStart(8,"0");}
+function packetFor(hop){const p={sourceId:CONFIG.identifier,scene:"morning",
+ rect:{x:0,y:130,w:400,h:300},state:{phasePeriodMs:CONFIG.periodMs,quality:CONFIG.quality},
+ tOffset:hop.atMs,originNode:CONFIG.nodes[hop.from].id,destNode:CONFIG.nodes[hop.to].id};
+ p.checksum=checksum(JSON.stringify(p));return p;}
+window.__teleport={phaseAt,ownerAt,flightAt,packetFor,checksum,CONFIG};
+const card=document.getElementById("card"),dot=document.getElementById("dot"),
+ phaseEl=document.getElementById("phase"),pkt=document.getElementById("packet"),
+ hud=document.getElementById("hud");
+function render(t){
+ const fl=flightAt(t),owner=ownerAt(t),ph=phaseAt(t);
+ let pos,op=1,scale=1;
+ if(fl){const u=clamp01((t-fl.atMs)/fl.flightMs),e=easeInOut(u),a=cardHome(fl.from),b=cardHome(fl.to);
+   pos={x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e-Math.sin(u*Math.PI)*(V?60:170)};
+   scale=1-Math.sin(u*Math.PI)*0.22; op=1-Math.sin(u*Math.PI)*0.25;
+ }else pos=cardHome(owner);
+ const bob=Math.sin(t/480)*6;
+ card.style.transform=`translate(${pos.x}px,${pos.y+bob}px) scale(${scale})`;
+ card.style.opacity=op;
+ const R=60;dot.style.left=(34+75+Math.cos(ph)*R-15)+"px";dot.style.top=(104+75+Math.sin(ph)*R-15)+"px";
+ const deg=(ph*180/Math.PI).toFixed(1);
+ phaseEl.innerHTML=`phase <b>${deg}°</b><br>t <b>${(t/1000).toFixed(2)}s</b><br>owner <b>${CONFIG.nodes[fl?fl.from:owner].label}</b>`;
+ nodeEls.forEach((el,i)=>{const live=!fl&&i===owner,sending=fl&&i===fl.from,recv=fl&&i===fl.to;
+   el.classList.toggle("live",live);
+   el.querySelector(".st").textContent=live?"● LIVE SOURCE":sending?"SENDING…":recv?"RECEIVING…":"IDLE";});
+ if(fl){const p=packetFor(fl),u=clamp01((t-fl.atMs)/fl.flightMs);
+   pkt.style.display="block";pkt.textContent=`▣ packet ${p.checksum} · ${CONFIG.packetBytes} B`;
+   pkt.style.left=(pos.x+70)+"px";pkt.style.top=(pos.y-58-Math.sin(u*Math.PI)*30)+"px";
+   hud.innerHTML=`HOP <b>${CONFIG.nodes[fl.from].label} → ${CONFIG.nodes[fl.to].label}</b> · latency <span class="gold">${fl.latencyMs} ms</span> · quality ${CONFIG.quality}<br>`+
+    `packet { sourceId:"${p.sourceId}", tOffset:${p.tOffset}, checksum:"${p.checksum}" }<br>`+
+    `state preserved — phase continuous, receiver re-renders from t`;
+ }else{pkt.style.display="none";
+   const next=CONFIG.hops.find(h=>h.atMs>t);
+   hud.innerHTML=`SOURCE LIVE ON <b>${CONFIG.nodes[owner].label}</b> · identifier "${CONFIG.identifier}" · quality ${CONFIG.quality}<br>`+
+    (next?`next hop → <span class="gold">${CONFIG.nodes[next.to].label}</span> at ${(next.atMs/1000).toFixed(1)}s · declared latency ${next.latencyMs} ms`
+         :`final receiver holding — phase never reset across ${CONFIG.hops.length} hops`);
+ }
+}
+window.__setProgress=p=>render(clamp01(p)*CONFIG.durationMs);
+const q=new URLSearchParams(location.search);
+if(q.has("t"))render(parseFloat(q.get("t"))*CONFIG.durationMs);
+else if(!q.has("clean")){let s=null;const loop=ts=>{if(s===null)s=ts;render(((ts-s)%CONFIG.durationMs));requestAnimationFrame(loop);};requestAnimationFrame(loop);}
+else render(0);
+</script></body></html>

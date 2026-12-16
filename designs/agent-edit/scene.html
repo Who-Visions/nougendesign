@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Agent Edit — native instrument</title>
+<style>
+@font-face{font-family:"Unbounded";src:url("fonts/Unbounded.ttf") format("truetype");font-weight:200 900}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-SemiBold.ttf") format("truetype");font-weight:600}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-Bold.ttf") format("truetype");font-weight:700}
+@font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono.ttf") format("truetype");font-weight:100 800}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow:hidden;background:#050505}
+#stage{position:relative;overflow:hidden;background:var(--bg);color:var(--ink);font-family:"Chakra Petch",sans-serif}
+.vol{position:absolute;border-radius:50%;mix-blend-mode:screen;pointer-events:none}
+#volA{width:1100px;height:1100px;left:-320px;top:-520px;opacity:.26;background:radial-gradient(circle,var(--accent) 0%,transparent 62%)}
+#volB{width:900px;height:900px;right:-340px;top:20px;opacity:.38;background:radial-gradient(circle,var(--accent2) 0%,transparent 62%)}
+#hud{position:absolute;top:40px;left:56px;right:56px}
+#kicker{font-family:"JetBrains Mono",monospace;font-size:21px;letter-spacing:.34em;color:var(--accent2)}
+#title{font-family:"Unbounded",sans-serif;font-weight:800;font-size:58px;line-height:1.02;margin-top:8px}
+#prompt{position:absolute;left:56px;right:56px;top:196px;border:1px solid var(--line);border-left:8px solid var(--accent);background:rgba(5,12,8,.82);padding:18px 24px;min-height:104px}
+#prompt .who{font-family:"JetBrains Mono",monospace;font-size:18px;letter-spacing:.3em;color:var(--accent)}
+#prompt .txt{font-size:31px;line-height:1.25;margin-top:6px}
+#prompt .caret{display:inline-block;width:14px;height:30px;background:var(--accent2);vertical-align:-4px;margin-left:4px}
+#tl{position:absolute;left:56px;right:56px;top:356px}
+.track{display:flex;align-items:stretch;margin-bottom:12px;height:74px}
+.tlab{width:118px;flex:none;font-family:"JetBrains Mono",monospace;font-size:19px;color:var(--muted);padding-top:24px;letter-spacing:.12em}
+.lane{position:relative;flex:1;border:1px solid rgba(244,241,230,.14);background:rgba(255,255,255,.025);overflow:hidden}
+.clip{position:absolute;top:8px;bottom:8px;border-radius:8px;padding:8px 12px;font-weight:700;font-size:21px;white-space:nowrap;overflow:hidden;color:#0a0f0a}
+.clip small{display:block;font-family:"JetBrains Mono",monospace;font-weight:400;font-size:15px;letter-spacing:.08em}
+.v1{background:linear-gradient(180deg,#57e884,#25b34e)}
+.v2{background:linear-gradient(180deg,#f4f1e6,#cfc9ae)}
+.v3{background:linear-gradient(180deg,#f2d35c,#d9ae1e)}
+.a1{background:linear-gradient(180deg,#8fd8ff,#3f9fd8)}
+.a2{background:linear-gradient(180deg,#c99aff,#8b5cf6);color:#160a2e}
+.a3{background:linear-gradient(180deg,#ffb37a,#e07b2a)}
+.keep{position:absolute;top:-2px;right:6px;font-family:"JetBrains Mono",monospace;font-size:14px;background:#0a0f0a;color:var(--accent2);padding:2px 7px;border-radius:4px}
+.gap{position:absolute;top:8px;bottom:8px;background:repeating-linear-gradient(45deg,rgba(185,28,28,.85) 0 8px,rgba(185,28,28,.35) 8px 16px);border-radius:6px;color:#fff;font-family:"JetBrains Mono",monospace;font-size:15px;padding:16px 6px;text-align:center}
+.arrow{position:absolute;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:26px solid var(--accent2)}
+#duck{position:absolute;left:0;right:0;top:0;bottom:0;width:100%;height:100%}
+#playhead{position:absolute;top:-14px;bottom:-14px;width:4px;background:var(--accent2);box-shadow:0 0 18px var(--accent2);z-index:5}
+#playhead:before{content:"";position:absolute;top:-2px;left:-9px;border-left:11px solid transparent;border-right:11px solid transparent;border-top:16px solid var(--accent2)}
+#stat{position:absolute;right:56px;bottom:64px;text-align:right;opacity:0}
+#stat .big{font-family:"Unbounded",sans-serif;font-weight:800;font-size:92px;color:var(--accent2);line-height:1}
+#stat .sub{font-size:28px;letter-spacing:.22em;color:var(--muted);margin-top:6px}
+#hook{position:absolute;left:56px;bottom:74px;font-family:"Unbounded",sans-serif;font-weight:800;font-size:54px;max-width:1050px;line-height:1.12}
+#hook span{opacity:.14}
+#hook span.on{opacity:1;color:var(--accent)}
+#ops{position:absolute;left:56px;bottom:26px;font-family:"JetBrains Mono",monospace;font-size:17px;color:var(--muted);letter-spacing:.06em}
+#ops b{color:var(--accent);font-weight:600}
+#scrub{position:absolute;left:0;right:0;bottom:0;height:44px;background:rgba(0,0,0,.6);display:none;align-items:center;gap:14px;padding:0 18px;font-family:"JetBrains Mono",monospace;font-size:16px;color:#ccc;z-index:9}
+#scrub input{flex:1}
+body.vertical #title{font-size:50px}body.vertical #prompt{top:220px}body.vertical #prompt .txt{font-size:30px}
+body.vertical #tl{top:470px}body.vertical .track{height:104px;margin-bottom:16px}
+body.vertical .tlab{width:92px;font-size:17px;padding-top:40px}
+body.vertical .clip{font-size:19px;padding:8px}body.vertical #hook{bottom:330px;font-size:52px;max-width:900px}
+body.vertical #stat{bottom:110px}body.vertical #stat .big{font-size:104px}
+body.vertical #ops{bottom:34px;font-size:16px;right:56px;line-height:1.7}
+</style></head><body>
+<div id="stage">
+  <div class="vol" id="volA"></div><div class="vol" id="volB"></div>
+  <div id="hud"><div id="kicker"></div><div id="title"></div></div>
+  <div id="prompt"><div class="who">EDIT OP · PLAIN SENTENCE IN, TIMELINE OUT</div><div class="txt"><span id="ptxt"></span><span class="caret" id="caret"></span></div></div>
+  <div id="tl"></div>
+  <div id="hook"></div>
+  <div id="stat"><div class="big"></div><div class="sub"></div></div>
+  <div id="ops"></div>
+  <div id="scrub"><span>t</span><input id="range" type="range" min="0" max="1000" value="0"><span id="tval">0.00</span></div>
+</div>
+<script>
+/* Agent Edit — clean-room native instrument.
+   Donor pattern (CapCut AI-editor walkthrough, D-aVSINtnWQ): an agent
+   edits a timeline from plain sentences — story order, silence cut,
+   moment-keep list, described volume/ducking, caption batch style,
+   label+arrow sync, SFX placement, AI extend from last frame.
+   Native form: every sentence is a CONFIG edit op on a deterministic
+   timeline; the scene is a pure function of t. See README mapping. */
+const CONFIG = {
+  durationMs: 14000, seed: 1414,
+  kicker: "NOU GEN NEWS · AGENT EDIT",
+  title: "SAY THE EDIT",
+  colors: { bg:"#050807", ink:"#f4f1e6", muted:"#9db3a4", accent:"#35d461",
+            accent2:"#e8c547", hot:"#b91c1c", line:"rgba(244,241,230,.22)" },
+  fonts: { display:"Unbounded", secondary:"Chakra Petch", mono:"JetBrains Mono" },
+  hook: ["WHAT","IF","YOU","NEVER","SLEPT","AGAIN?"],
+  stat: { big:"168 HOURS", sub:"AWAKE · NOT DAY SEVEN" },
+  ops: [
+    { id:"01", op:"story-order", at:500,
+      prompt:"Lay every scene in story order, day card before its day, hook first, narration after, music under everything." },
+    { id:"02", op:"silence-cut", at:2300,
+      prompt:"Cut the long silences and the false start. Keep the natural pauses inside each paragraph." },
+    { id:"03", op:"moment-keep", at:4100,
+      prompt:"Keep the big yawn, the missed mug reach, the coat waving back. Cut everything else, never just shorter." },
+    { id:"04", op:"ducking", at:5900,
+      prompt:"Narration loud and clear. Music soft, dipping every time I talk. Scene sounds still there, but quiet." },
+    { id:"05", op:"captions", at:7700,
+      prompt:"Auto captions, batch style: white, thin outline, soft shadow, no animation. None over intro or day cards." },
+    { id:"06", op:"labels-sfx", at:9500,
+      prompt:"Labels with arrows fading in and out together. Pop on every card, thock on the desk hit, boing on the coat." },
+    { id:"07", op:"hook-stat", at:11300,
+      prompt:"Hook one word at a time, timed to the voice. Day cards carry the escalating stat underneath." },
+    { id:"08", op:"extend", at:12800,
+      prompt:"Extend the last shot four seconds from its final frame, same framing. Fix the missing seconds, do not regenerate." }
+  ],
+  tracks: [
+    { id:"V3", cls:"v3", op:5, clips:[
+      {x:0.30,w:0.16,label:"COFFEE #4",sub:"label + arrow"},
+      {x:0.55,w:0.16,label:"NOT REAL",sub:"label + arrow"},
+      {x:0.80,w:0.15,label:"END CARD",sub:"reusable"} ]},
+    { id:"V2", cls:"v2", op:4, clips:[
+      {x:0.14,w:0.20,label:"captions",sub:"outline + shadow"},
+      {x:0.38,w:0.20,label:"captions",sub:"no animation"},
+      {x:0.62,w:0.20,label:"captions",sub:"bottom center"} ]},
+    { id:"V1", cls:"v1", op:0, clips:[
+      {x:0.01,w:0.11,label:"INTRO",sub:"hook"},
+      {x:0.13,w:0.07,label:"D1",sub:"card"},
+      {x:0.21,w:0.16,label:"DAY ONE",sub:"6 shots, held long",keep:"YAWN"},
+      {x:0.38,w:0.07,label:"D2",sub:"card"},
+      {x:0.46,w:0.15,label:"DAY TWO",sub:"fridge raid",keep:"MUG"},
+      {x:0.62,w:0.07,label:"D3",sub:"card"},
+      {x:0.70,w:0.15,label:"DAY THREE",sub:"coat waves",keep:"WAVE"},
+      {x:0.86,w:0.12,label:"DAY SEVEN",sub:"wake up",extend:true} ]},
+    { id:"A1", cls:"a1", op:0, clips:[
+      {x:0.13,w:0.30,label:"NARRATION",sub:"clean read"},
+      {x:0.47,w:0.24,label:"NARRATION",sub:"natural pauses kept"},
+      {x:0.74,w:0.22,label:"NARRATION",sub:"no false start"} ],
+      gaps:[{x:0.435,w:0.03},{x:0.715,w:0.02}]},
+    { id:"A2", cls:"a2", op:0, duck:true, clips:[
+      {x:0.01,w:0.97,label:"MUSIC",sub:"duck under voice"} ]},
+    { id:"A3", cls:"a3", op:5, clips:[
+      {x:0.13,w:0.05,label:"POP",sub:"card"},
+      {x:0.38,w:0.05,label:"POP",sub:"card"},
+      {x:0.62,w:0.07,label:"BOING",sub:"coat"},
+      {x:0.86,w:0.06,label:"THOCK",sub:"desk"} ]}
+  ]
+};
+window.__config = CONFIG;
+const q = new URLSearchParams(location.search);
+const VERTICAL = q.get("v") === "vertical";
+if (VERTICAL) document.body.classList.add("vertical");
+const W = VERTICAL ? 1080 : 1920, H = VERTICAL ? 1920 : 1080;
+const stage = document.getElementById("stage");
+stage.style.width = W + "px"; stage.style.height = H + "px";
+for (const [k,v] of Object.entries(CONFIG.colors))
+  stage.style.setProperty("--"+k, v);
+document.getElementById("kicker").textContent = CONFIG.kicker;
+document.getElementById("title").textContent = CONFIG.title;
+document.querySelector("#stat .big").textContent = CONFIG.stat.big;
+document.querySelector("#stat .sub").textContent = CONFIG.stat.sub;
+const hookEl = document.getElementById("hook");
+hookEl.innerHTML = CONFIG.hook.map(w=>`<span>${w}</span>`).join(" ");
+const tl = document.getElementById("tl");
+const clipEls = [], gapEls = [], arrowEls = [];
+let duckSvg = null, extendEl = null;
+for (const tr of CONFIG.tracks) {
+  const row = document.createElement("div"); row.className = "track";
+  row.innerHTML = `<div class="tlab">${tr.id}</div>`;
+  const lane = document.createElement("div"); lane.className = "lane";
+  tr.clips.forEach((c,i) => {
+    const el = document.createElement("div");
+    el.className = "clip " + tr.cls;
+    el.style.left = (c.x*100)+"%"; el.style.width = (c.w*100)+"%";
+    el.innerHTML = `${c.label}<small>${c.sub||""}</small>` +
+      (c.keep ? `<span class="keep">KEEP · ${c.keep}</span>` : "");
+    lane.appendChild(el);
+    clipEls.push({el, op:tr.op, i, extend:!!c.extend});
+    if (c.extend) extendEl = el;
+    if (tr.id === "V3" && i < 2) {
+      const a = document.createElement("div"); a.className = "arrow";
+      a.style.left = `calc(${(c.x+c.w/2)*100}% - 16px)`; a.style.bottom = "-4px";
+      lane.appendChild(a); arrowEls.push(a);
+    }
+  });
+  for (const g of (tr.gaps||[])) {
+    const el = document.createElement("div"); el.className = "gap";
+    el.style.left = (g.x*100)+"%"; el.style.width = (g.w*100)+"%";
+    el.textContent = "✂"; lane.appendChild(el); gapEls.push(el);
+  }
+  if (tr.duck) {
+    duckSvg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    duckSvg.id = "duck"; duckSvg.setAttribute("viewBox","0 0 1000 100");
+    duckSvg.setAttribute("preserveAspectRatio","none");
+    duckSvg.innerHTML = `<polyline id="duckLine" fill="none" stroke="#0a0f0a"
+      stroke-width="5" points="0,30 130,30 160,72 430,72 460,30 500,72
+      710,72 740,30 770,72 960,72 990,30 1000,30"/>`;
+    lane.appendChild(duckSvg);
+  }
+  row.appendChild(lane); tl.appendChild(row);
+}
+const playhead = document.createElement("div"); playhead.id = "playhead";
+tl.appendChild(playhead);
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const easeOutExpo = v => v>=1 ? 1 : 1 - Math.pow(2,-10*v);
+const easeInCubic = v => v*v*v;
+const spring = v => 1 - Math.cos(v*Math.PI*2.2) * Math.pow(1-v,2);
+function render(t) {
+  const ms = t * CONFIG.durationMs;
+  let cur = CONFIG.ops[0];
+  for (const o of CONFIG.ops) if (ms >= o.at) cur = o;
+  const typeP = clamp01((ms - cur.at) / 900);
+  const chars = Math.floor(cur.prompt.length * easeOutExpo(typeP));
+  document.getElementById("ptxt").textContent =
+    "\u201C" + cur.prompt.slice(0,chars) + (chars<cur.prompt.length?"":"\u201D");
+  document.getElementById("caret").style.opacity =
+    (Math.floor(ms/420)%2===0) ? 1 : 0.15;
+  document.getElementById("ops").innerHTML =
+    CONFIG.ops.map(o =>
+      ms >= o.at ? `<b>${o.id} ${o.op}</b>` : `${o.id} ${o.op}`).join(" · ");
+  for (const c of clipEls) {
+    const opAt = CONFIG.ops[c.op].at;
+    const p = easeOutExpo(clamp01((ms - opAt - c.i*110) / 650));
+    c.el.style.opacity = p;
+    c.el.style.transform = `translateY(${(1-p)*46}px) scaleX(${0.92+0.08*p})`;
+    c.el.style.transformOrigin = "left center";
+    if (c.el.classList.contains("v1") && !c.el.querySelector(".keep")
+        && ms > CONFIG.ops[2].at)
+      c.el.style.opacity = p * (1 - 0.45*clamp01((ms-CONFIG.ops[2].at)/700));
+  }
+  const gapP = clamp01((ms - CONFIG.ops[1].at) / 600);
+  for (const g of gapEls) {
+    g.style.opacity = ms < CONFIG.ops[1].at ? 0.95 : 1-gapP;
+    g.style.transform = `scaleX(${1-easeInCubic(gapP)})`;
+  }
+  if (duckSvg) {
+    const line = duckSvg.querySelector("#duckLine");
+    const len = 1400, p = clamp01((ms - CONFIG.ops[3].at)/900);
+    line.style.strokeDasharray = len;
+    line.style.strokeDashoffset = len * (1-easeOutExpo(p));
+    duckSvg.style.opacity = p > 0 ? 1 : 0;
+  }
+  const arP = spring(clamp01((ms - CONFIG.ops[5].at - 200)/700));
+  for (const a of arrowEls) {
+    a.style.opacity = clamp01(arP*1.4);
+    a.style.transform = `translateY(${(1-arP)*-18}px)`;
+  }
+  const hookP = clamp01((ms - CONFIG.ops[6].at)/1100);
+  hookEl.querySelectorAll("span").forEach((s,i) => {
+    s.classList.toggle("on", hookP * CONFIG.hook.length > i);
+  });
+  hookEl.style.opacity = ms >= CONFIG.ops[6].at ? 1 : 0;
+  const statP = easeOutExpo(clamp01((ms - CONFIG.ops[6].at - 500)/800));
+  const stat = document.getElementById("stat");
+  stat.style.opacity = statP;
+  stat.style.transform = `translateY(${(1-statP)*30}px) scale(${0.94+0.06*statP})`;
+  if (extendEl) {
+    const p = easeOutExpo(clamp01((ms - CONFIG.ops[7].at)/800));
+    extendEl.style.width = (12 + 1.6*p) + "%";
+    extendEl.style.outline = p>0 ? "3px dashed #e8c547" : "none";
+    extendEl.style.outlineOffset = "3px";
+  }
+  const laneX = (VERTICAL?92:118) + (tl.clientWidth-(VERTICAL?92:118)) * clamp01(ms/CONFIG.durationMs);
+  playhead.style.left = laneX + "px";
+  document.getElementById("tval").textContent = t.toFixed(2);
+  const r = document.getElementById("range");
+  if (document.activeElement !== r) r.value = Math.round(t*1000);
+}
+window.__setProgress = render;
+const scrub = document.getElementById("scrub");
+if (!q.has("clean")) scrub.style.display = "flex";
+document.getElementById("range").addEventListener("input", e =>
+  render(e.target.value/1000));
+render(clamp01(parseFloat(q.get("t") || "0")));
+</script></body></html>

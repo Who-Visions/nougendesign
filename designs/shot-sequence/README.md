@@ -1,0 +1,2 @@
+# Shot Sequence — SIMPLE editing instrument (YouTube pdLEHfkwgV8 doctrine)
+Equal-length clips (1.33s), one action each, motion flows exit-right/enter-left. 3 chapters HOOK/BUILD/PAYOFF, 9 shots. Music first: 120 BPM waveform, dip points at clip boundaries = natural cuts, never cut music unorganically. SFX named layer. Grade last: flat until final beat, then one-click grade; light/practicals/color objects first. Less is more, 2 songs. Deterministic t, both orientations, render.py --stills-only first.

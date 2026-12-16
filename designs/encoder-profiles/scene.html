@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Encoder Profiles — measured</title>
+<style>
+  @font-face { font-family:"Unbounded"; src:url("fonts/Unbounded.ttf") format("truetype"); font-weight:200 900; }
+  @font-face { font-family:"Chakra Petch"; src:url("fonts/ChakraPetch-SemiBold.ttf") format("truetype"); font-weight:600; }
+  @font-face { font-family:"Chakra Petch"; src:url("fonts/ChakraPetch-Bold.ttf") format("truetype"); font-weight:700; }
+  @font-face { font-family:"JetBrains Mono"; src:url("fonts/JetBrainsMono.ttf") format("truetype"); font-weight:100 800; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { overflow:hidden; background:#04070a; }
+  body { font-family:"Chakra Petch",sans-serif; color:#f2f7ee; }
+  #stage { position:relative; width:100vw; height:100vh; overflow:hidden;
+    background:radial-gradient(120% 90% at 18% 0%, #0a2417 0%, #04070a 58%); }
+  #floor { position:absolute; left:-10%; right:-10%; bottom:-6%; height:34%;
+    background:linear-gradient(180deg, rgba(46,230,107,.10), rgba(4,7,10,0));
+    transform:perspective(900px) rotateX(62deg); transform-origin:bottom;
+    border-top:1px solid rgba(46,230,107,.35); }
+  header { position:absolute; left:64px; top:52px; right:64px; }
+  .kicker { font-family:"JetBrains Mono",monospace; font-size:22px; font-weight:700;
+    letter-spacing:.28em; color:#ffb020; }
+  h1 { margin-top:14px; font-family:"Unbounded",sans-serif; font-weight:800;
+    font-size:64px; letter-spacing:.01em; line-height:1.04; }
+  h1 .g { color:#2ee66b; }
+  .sub { margin-top:14px; font-family:"JetBrains Mono",monospace; font-size:20px; color:#7d8f83; }
+  #cards { position:absolute; left:64px; right:64px; top:300px;
+    display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  body.vertical #cards { grid-template-columns:1fr; top:340px; }
+  body.vertical h1 { font-size:56px; }
+  .card { border:1px solid rgba(46,230,107,.28); border-radius:18px;
+    background:linear-gradient(180deg, rgba(18,53,36,.55), rgba(8,23,15,.72));
+    padding:22px 26px 20px; will-change:transform,opacity; }
+  .card.unavail { border-color:rgba(255,176,32,.4); }
+  .row1 { display:flex; justify-content:space-between; align-items:baseline; gap:16px; }
+  .label { font-family:"Unbounded",sans-serif; font-weight:700; font-size:25px; }
+  .enc { font-family:"JetBrains Mono",monospace; font-size:18px; color:#7d8f83; }
+  .size { font-family:"JetBrains Mono",monospace; font-size:40px; font-weight:700; color:#2ee66b; }
+  .card.unavail .size { color:#ffb020; font-size:26px; }
+  .barWrap { margin-top:12px; height:16px; border-radius:8px;
+    background:rgba(242,247,238,.08); overflow:hidden; }
+  .bar { height:100%; width:0%; border-radius:8px;
+    background:linear-gradient(90deg,#0e7a3e,#2ee66b 70%,#ffb020); }
+  .meta { margin-top:12px; display:flex; gap:26px; flex-wrap:wrap;
+    font-family:"JetBrains Mono",monospace; font-size:19px; color:#cfe3d2; }
+  .meta b { color:#ffb020; font-weight:700; }
+  .qbarWrap { margin-top:10px; height:8px; border-radius:4px;
+    background:rgba(242,247,238,.08); overflow:hidden; }
+  .qbar { height:100%; width:0%; background:#ffb020; border-radius:4px; }
+  #hud { position:absolute; left:64px; right:64px; bottom:44px;
+    display:flex; justify-content:space-between; align-items:flex-end;
+    font-family:"JetBrains Mono",monospace; }
+  #hudTitle { font-size:21px; font-weight:700; letter-spacing:.18em; color:#2ee66b; }
+  #hudSub { margin-top:8px; font-size:17px; color:#7d8f83; max-width:1200px; }
+  #clock { font-size:30px; font-weight:700; color:#ffb020; }
+  body.vertical #hudSub { max-width:820px; }
+</style></head>
+<body>
+<div id="stage">
+  <div id="floor"></div>
+  <header>
+    <div class="kicker">NOU GEN NEWS · DELIVERY PROFILES</div>
+    <h1>ONE MASTER.<br><span class="g">EVERY ENCODER.</span></h1>
+    <div class="sub" id="srcLine">MEASURED ON THIS VM — NOT SPEC SHEET</div>
+  </header>
+  <div id="cards"></div>
+  <div id="hud">
+    <div><div id="hudTitle">ENCODER PROFILES · MEASURED</div>
+    <div id="hudSub">Size bars log-scale. PSNR/SSIM vs decoded demo master. NVENC probed, not assumed.</div></div>
+    <div id="clock">0.0s</div>
+  </div>
+</div>
+<script src="measured.js"></script>
+<script>
+const CONFIG = {
+  durationMs: 8000, staggerMs: 650, cardStartMs: 500, rampMs: 1400,
+  fonts: { display:"Unbounded", secondary:"Chakra Petch", mono:"JetBrains Mono" },
+  colors: { bg:"#04070a", accent:"#2ee66b", hot:"#ffb020", ink:"#f2f7ee", dim:"#7d8f83" }
+};
+window.__config = CONFIG;
+const M = window.__measured;
+const vertical = new URLSearchParams(location.search).get("v") === "1";
+if (vertical) document.body.classList.add("vertical");
+function fmtBytes(b){
+  if (b == null) return "—";
+  if (b >= 1e6) return (b/1e6).toFixed(1) + " MB";
+  if (b >= 1e3) return (b/1e3).toFixed(0) + " KB";
+  return b + " B";
+}
+document.getElementById("srcLine").textContent =
+  "SOURCE DEMO " + fmtBytes(M.sourceBytes) + " · 1920x1080 · 6.0s · MEASURED ON THIS VM";
+const cardsEl = document.getElementById("cards");
+const maxLog = Math.max(...M.profiles.filter(p=>p.bytes).map(p=>Math.log10(p.bytes)));
+const minLog = Math.min(...M.profiles.filter(p=>p.bytes).map(p=>Math.log10(p.bytes)));
+const cardEls = M.profiles.map((p,i)=>{
+  const d = document.createElement("div");
+  d.className = "card" + (p.usable ? "" : " unavail");
+  const meta = p.usable
+    ? "<span>ENC <b>" + p.encodeSeconds + "s</b></span>" +
+      (p.psnr ? "<span>PSNR <b>" + p.psnr + " dB</b></span><span>SSIM <b>" + p.ssim + "</b></span>" : "<span>30s VOICE SLICE</span>") +
+      (p.ratioVsSource ? "<span><b>" + p.ratioVsSource + "x</b> SOURCE</span>" : "")
+    : "<span>NO GPU ON THIS VM — VERIFIED BY TEST ENCODE</span>";
+  d.innerHTML =
+    '<div class="row1"><div class="label">' + p.label + '</div><div class="enc">' + p.encoder + "</div></div>" +
+    '<div class="size">' + (p.usable ? "0 B" : "UNAVAILABLE") + "</div>" +
+    '<div class="barWrap"><div class="bar"></div></div>' +
+    '<div class="qbarWrap"><div class="qbar"></div></div>' +
+    '<div class="meta">' + meta + "</div>";
+  cardsEl.appendChild(d);
+  return { root:d, size:d.querySelector(".size"), bar:d.querySelector(".bar"),
+           qbar:d.querySelector(".qbar"), p };
+});
+function easeOutExpo(x){ return x>=1 ? 1 : 1 - Math.pow(2,-10*x); }
+function clamp01(x){ return Math.min(1, Math.max(0,x)); }
+function rampAt(i, ms){
+  return easeOutExpo(clamp01((ms - CONFIG.cardStartMs - i*CONFIG.staggerMs) / CONFIG.rampMs));
+}
+function barFrac(p){
+  if (!p.bytes) return 0;
+  return 0.06 + 0.94 * (Math.log10(p.bytes) - minLog) / Math.max(0.001, maxLog - minLog);
+}
+function qualityFrac(p){
+  if (!p.ssim) return p.usable ? 0.85 : 0;
+  return clamp01((parseFloat(p.ssim) - 0.90) / 0.10);
+}
+window.__encMath = { rampAt, barFrac, qualityFrac };
+function render(ms){
+  cardEls.forEach((c,i)=>{
+    const r = rampAt(i, ms);
+    c.root.style.opacity = String(0.15 + 0.85*r);
+    c.root.style.transform = "translateY(" + ((1-r)*46).toFixed(2) + "px)";
+    if (c.p.usable) c.size.textContent = fmtBytes(Math.round(c.p.bytes * r));
+    c.bar.style.width = (barFrac(c.p) * r * 100).toFixed(2) + "%";
+    c.qbar.style.width = (qualityFrac(c.p) * r * 100).toFixed(2) + "%";
+  });
+  document.getElementById("clock").textContent = (ms/1000).toFixed(1) + "s";
+}
+window.__setProgress = function(t){ render(clamp01(t) * CONFIG.durationMs); };
+const q = new URLSearchParams(location.search);
+if (q.get("t") !== null) window.__setProgress(parseFloat(q.get("t")));
+else window.__setProgress(0);
+</script>
+</body></html>

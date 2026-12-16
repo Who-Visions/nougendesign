@@ -1,0 +1,228 @@
+<!doctype html><meta charset="utf-8"><title>Draw Overlay — telestrator</title>
+<style>
+@font-face{font-family:Unbounded;src:url(fonts/Unbounded.ttf)}
+@font-face{font-family:ChakraPetch;src:url(fonts/ChakraPetch-Bold.ttf);font-weight:700}
+@font-face{font-family:ChakraPetch;src:url(fonts/ChakraPetch-SemiBold.ttf);font-weight:600}
+@font-face{font-family:JetBrainsMono;src:url(fonts/JetBrainsMono.ttf)}
+*{margin:0;box-sizing:border-box}body{background:#04120b;overflow:hidden}
+#stage{position:relative;background:radial-gradient(120% 90% at 70% 10%,#0b3d24 0%,#062417 45%,#03130b 100%)}
+svg{position:absolute;inset:0;width:100%;height:100%}
+.lbl{font-family:ChakraPetch;font-weight:700;fill:#eafff2;letter-spacing:.14em}
+.mono{font-family:JetBrainsMono;fill:#9fe8bd}
+.title{font-family:Unbounded;fill:#fff}
+#scrub{position:fixed;left:24px;right:24px;bottom:18px;z-index:9}
+body.clean #scrub{display:none}
+</style>
+<div id="stage"><svg id="svg" preserveAspectRatio="xMidYMid meet"></svg></div>
+<input id="scrub" type="range" min="0" max="1000" value="0">
+<script>
+"use strict";
+/* Telestrator instrument — clean-room absorption of the OBS Draw pattern
+   (draw on output from a dock: pencil/line/ellipse, color/size/opacity,
+   undo/redo, clear, favorites; no plugin code). Here strokes are DATA:
+   authored once, replayed deterministically as a pure function of t. */
+const V = new URLSearchParams(location.search).has("v");
+if (new URLSearchParams(location.search).has("clean")) document.body.classList.add("clean");
+const W = V?1080:1920, H = V?1920:1080;
+const stage=document.getElementById("stage"); stage.style.width=W+"px"; stage.style.height=H+"px";
+const svg=document.getElementById("svg"); svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+
+const ellipsePts=(cx,cy,rx,ry,n=28,rot=-0.12)=>Array.from({length:n+1},(_,i)=>{
+  const a=-Math.PI/2+ i/n*Math.PI*2.12;
+  const x=Math.cos(a)*rx, y=Math.sin(a)*ry;
+  return [cx+x*Math.cos(rot)-y*Math.sin(rot), cy+x*Math.sin(rot)+y*Math.cos(rot)];});
+
+const CONFIG = {
+  durationMs: 12000,
+  fonts: {display:"Unbounded", label:"ChakraPetch", mono:"JetBrainsMono"},
+  board: {w:1000, h:700},
+  headline: "G20 AT DORAL",
+  subline: "SUMMIT ZONE — TELEREPLAY",
+  strokes: [
+    {id:"circle-doral", tool:"ellipse", color:"#ffd24a", width:9,  atMs:600,  drawMs:1500, fadeMs:0,
+     points: ellipsePts(430,360,215,128)},
+    {id:"arrow-miami",  tool:"arrow",   color:"#39ff8e", width:9,  atMs:2400, drawMs:900,  fadeMs:0,
+     points:[[700,180],[742,238],[776,300],[798,352]]},
+    {id:"underline",    tool:"line",    color:"#ffd24a", width:10, atMs:3600, drawMs:700,  fadeMs:0,
+     points:[[70,118],[300,112],[520,116],[700,110]]},
+    {id:"route",        tool:"pencil",  color:"#ffffff", width:7,  atMs:4600, drawMs:1700, fadeMs:0,
+     points:[[150,600],[240,540],[300,560],[380,470],[455,492],[540,420],[640,438],[720,392],[798,368]]},
+    {id:"x-closed",     tool:"pencil",  color:"#ff5d5d", width:10, atMs:6600, drawMs:550,  fadeMs:0,
+     points:[[168,250],[228,312]]},
+    {id:"x-closed-2",   tool:"pencil",  color:"#ff5d5d", width:10, atMs:6950, drawMs:450,  fadeMs:0,
+     points:[[230,248],[166,314]]},
+    {id:"circle-final", tool:"ellipse", color:"#ffd24a", width:10, atMs:9800, drawMs:1200, fadeMs:0,
+     points: ellipsePts(430,360,215,128)},
+    {id:"arrow-final",  tool:"arrow",   color:"#39ff8e", width:10, atMs:10900,drawMs:800,  fadeMs:0,
+     points:[[700,180],[742,238],[776,300],[798,352]]},
+  ],
+  events: [
+    {atMs:7800, type:"undo",  durMs:500},
+    {atMs:8500, type:"undo",  durMs:500},
+    {atMs:9200, type:"clear", durMs:500},
+  ],
+};
+window.__config = CONFIG;
+
+const NS="http://www.w3.org/2000/svg";
+const el=(n,a={},p=svg)=>{const e=document.createElementNS(NS,n);
+  for(const k in a)e.setAttribute(k,a[k]); p.appendChild(e); return e;};
+const clamp01=x=>Math.max(0,Math.min(1,x));
+const easeInOut=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+
+const card = V? {x:60,y:430,w:960,h:672} : {x:210,y:150,w:1300,h:860};
+const sx=card.w/CONFIG.board.w, sy=card.h/CONFIG.board.h;
+const BX=x=>card.x+x*sx, BY=y=>card.y+y*sy;
+
+for(let i=0;i<26;i++){const x=(i*173)%W; el("line",{x1:x,y1:0,x2:x,y2:H,stroke:"#39ff8e","stroke-opacity":.045,"stroke-width":1});}
+for(let i=0;i<16;i++){const y=(i*211)%H; el("line",{x1:0,y1:y,x2:W,y2:y,stroke:"#39ff8e","stroke-opacity":.045,"stroke-width":1});}
+el("circle",{cx:W*.82,cy:H*.12,r:V?340:460,fill:"#ffd24a",opacity:.07});
+el("circle",{cx:W*.1,cy:H*.92,r:V?300:420,fill:"#39ff8e",opacity:.06});
+
+const hx=V?60:210, hy=V?220:78;
+const t1=el("text",{x:hx,y:hy,"font-size":V?54:46,class:"title","letter-spacing":2});
+t1.textContent="DRAW OVERLAY";
+const t2=el("text",{x:hx+3,y:hy+(V?52:44),"font-size":V?27:24,class:"lbl",fill:"#ffd24a"});
+t2.textContent="TELESTRATOR · STROKES AS DATA";
+
+el("rect",{x:card.x-6,y:card.y-6,width:card.w+12,height:card.h+12,rx:26,fill:"none",stroke:"#ffd24a","stroke-opacity":.55,"stroke-width":2});
+el("rect",{x:card.x,y:card.y,width:card.w,height:card.h,rx:22,fill:"#07271a",stroke:"#1d5c3a","stroke-width":2});
+const clip=el("clipPath",{id:"boardclip"}); el("rect",{x:card.x,y:card.y,width:card.w,height:card.h,rx:22},clip);
+const board=el("g",{"clip-path":"url(#boardclip)"});
+for(let gx=0;gx<=1000;gx+=100) el("line",{x1:BX(gx),y1:BY(150),x2:BX(gx),y2:BY(700),stroke:"#39ff8e","stroke-opacity":.10},board);
+for(let gy=200;gy<=700;gy+=100) el("line",{x1:BX(0),y1:BY(gy),x2:BX(1000),y2:BY(gy),stroke:"#39ff8e","stroke-opacity":.10},board);
+el("path",{d:`M${BX(830)},${BY(150)} C${BX(800)},${BY(300)} ${BX(860)},${BY(430)} ${BX(815)},${BY(700)} L${BX(1000)},${BY(700)} L${BX(1000)},${BY(150)} Z`,
+  fill:"#0a3a4d","fill-opacity":.85},board);
+const wl=el("text",{x:BX(905),y:BY(430),"font-size":26*sx,class:"lbl",fill:"#7fd4ff","text-anchor":"middle",transform:`rotate(90 ${BX(905)} ${BY(430)})`},board);
+wl.textContent="ATLANTIC";
+el("path",{d:`M${BX(60)},${BY(640)} C${BX(320)},${BY(520)} ${BX(560)},${BY(470)} ${BX(800)},${BY(370)}`,fill:"none",stroke:"#c9a227","stroke-opacity":.5,"stroke-width":5*sx,"stroke-dasharray":"14 10"},board);
+el("path",{d:`M${BX(430)},${BY(660)} C${BX(440)},${BY(520)} ${BX(435)},${BY(430)} ${BX(430)},${BY(360)}`,fill:"none",stroke:"#c9a227","stroke-opacity":.4,"stroke-width":5*sx,"stroke-dasharray":"14 10"},board);
+el("circle",{cx:BX(620),cy:BY(540),r:95*sx,fill:"#39ff8e",opacity:.13},board);
+el("circle",{cx:BX(620),cy:BY(540),r:58*sx,fill:"#ffd24a",opacity:.16},board);
+el("circle",{cx:BX(620),cy:BY(540),r:28*sx,fill:"#ff5d5d",opacity:.22},board);
+const city=(x,y,name,anchor="middle",hot=false)=>{
+  el("circle",{cx:BX(x),cy:BY(y),r:(hot?13:9)*sx,fill:hot?"#ffd24a":"#eafff2",stroke:"#04120b","stroke-width":3},board);
+  const t=el("text",{x:BX(x),y:BY(y)-26*sy,"font-size":30*sx,class:"lbl","text-anchor":anchor},board);
+  t.textContent=name;};
+city(430,360,"DORAL","middle",true); city(798,368,"MIAMI","end");
+city(198,282,"ROAD CLOSED","middle"); city(150,600,"AIRPORT","start");
+const hl=el("text",{x:BX(66),y:BY(92),"font-size":64*sx,class:"title","letter-spacing":1},board);
+hl.textContent=CONFIG.headline;
+const sl=el("text",{x:BX(70),y:BY(140),"font-size":24*sx,class:"mono"},board);
+sl.textContent=CONFIG.subline;
+
+function smoothPath(pts){
+  const P=pts.map(([x,y])=>[BX(x),BY(y)]);
+  if(P.length<3) return `M${P[0][0]},${P[0][1]} L${P[1][0]},${P[1][1]}`;
+  let d=`M${P[0][0]},${P[0][1]}`;
+  for(let i=0;i<P.length-1;i++){
+    const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];
+    const c1=[p1[0]+(p2[0]-p0[0])/6, p1[1]+(p2[1]-p0[1])/6];
+    const c2=[p2[0]-(p3[0]-p1[0])/6, p2[1]-(p3[1]-p1[1])/6];
+    d+=` C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`;
+  } return d;
+}
+
+const strokeEls = CONFIG.strokes.map(s=>{
+  const g=el("g",{},board);
+  const d=smoothPath(s.points);
+  const glow=el("path",{d,fill:"none",stroke:s.color,"stroke-width":s.width*sx*2.6,
+    "stroke-linecap":"round","stroke-linejoin":"round",opacity:.28,pathLength:1,
+    "stroke-dasharray":1,"stroke-dashoffset":1},g);
+  const ink=el("path",{d,fill:"none",stroke:s.color,"stroke-width":s.width*sx,
+    "stroke-linecap":"round","stroke-linejoin":"round",pathLength:1,
+    "stroke-dasharray":1,"stroke-dashoffset":1},g);
+  let head=null;
+  if(s.tool==="arrow"){
+    const [x1,y1]=s.points[s.points.length-2],[x2,y2]=s.points[s.points.length-1];
+    const a=Math.atan2(BY(y2)-BY(y1),BX(x2)-BX(x1)), L=44*sx;
+    const w1=[BX(x2)-L*Math.cos(a-.46),BY(y2)-L*Math.sin(a-.46)];
+    const w2=[BX(x2)-L*Math.cos(a+.46),BY(y2)-L*Math.sin(a+.46)];
+    head=el("path",{d:`M${w1[0]},${w1[1]} L${BX(x2)},${BY(y2)} L${w2[0]},${w2[1]}`,
+      fill:"none",stroke:s.color,"stroke-width":s.width*sx,"stroke-linecap":"round",
+      "stroke-linejoin":"round",opacity:0},g);
+  }
+  const ptr=el("circle",{r:13*sx,fill:"#ffffff",stroke:s.color,"stroke-width":5*sx,opacity:0},g);
+  return {s,g,glow,ink,head,ptr};
+});
+
+const TOOLS=[["pencil","PENCIL"],["line","LINE"],["ellipse","ELLIPSE"],["arrow","ARROW"],["undo","UNDO"],["clear","CLEAR"]];
+const dock = V? {x:60,y:1190,w:960,h:120} : {x:1560,y:150,w:290,h:860};
+el("rect",{x:dock.x,y:dock.y,width:dock.w,height:dock.h,rx:22,fill:"#041a10","fill-opacity":.88,stroke:"#1d5c3a","stroke-width":2});
+const dockTitle=el("text",{x:dock.x+26,y:dock.y+(V?44:52),"font-size":V?26:24,class:"lbl",fill:"#ffd24a"});
+dockTitle.textContent="DRAW DOCK";
+const toolEls=TOOLS.map(([id,name],i)=>{
+  const bw=V?(dock.w-52)/6:dock.w-52, bh=V?52:104;
+  const bx=dock.x+26+(V?i*bw:0), by=dock.y+(V?58:76+i*(bh+14));
+  const r=el("rect",{x:bx,y:by,width:bw-(V?8:0),height:bh,rx:14,fill:"#0a2e1c",stroke:"#1d5c3a","stroke-width":2});
+  const t=el("text",{x:bx+(bw-(V?8:0))/2,y:by+bh/2+9,"font-size":V?21:25,class:"lbl","text-anchor":"middle"});
+  t.textContent=name;
+  return {id,r,t};
+});
+if(V){const f=el("text",{x:60,y:1620,"font-size":64,class:"title"});f.textContent="CIRCLE IT.";
+  const f2=el("text",{x:60,y:1710,"font-size":64,class:"title",fill:"#ffd24a"});f2.textContent="ARROW IT.";
+  const f3=el("text",{x:60,y:1800,"font-size":64,class:"title",fill:"#39ff8e"});f3.textContent="CLEAR IT.";}
+const statusY = V? dock.y+dock.h+70 : dock.y+dock.h+44;
+const status=el("text",{x:V?60:210,y:statusY,"font-size":V?30:27,class:"mono"});
+const clock=el("text",{x:V?1020:1810,y:statusY,"font-size":V?30:27,class:"mono","text-anchor":"end"});
+
+function strokeState(s, t){
+  let p = easeInOut(clamp01((t-s.atMs)/s.drawMs));
+  let opacity = 1, undone=false;
+  if(s.fadeMs>0) opacity *= 1-clamp01((t-(s.atMs+s.drawMs))/s.fadeMs);
+  for(const ev of CONFIG.events){
+    if(t<ev.atMs || s.atMs>=ev.atMs) continue;
+    if(ev.type==="clear"){ opacity *= 1-clamp01((t-ev.atMs)/ev.durMs); }
+    if(ev.type==="undo"){
+      const taken=new Set();
+      for(const e2 of CONFIG.events){ if(e2===ev) break;
+        if(e2.type==="clear") CONFIG.strokes.forEach(o=>{if(o.atMs<e2.atMs)taken.add(o.id);});
+        if(e2.type==="undo"){ const c=CONFIG.strokes.filter(o=>o.atMs<e2.atMs&&!taken.has(o.id));
+          if(c.length)taken.add(c[c.length-1].id); } }
+      const cand=CONFIG.strokes.filter(o=>o.atMs<ev.atMs&&!taken.has(o.id));
+      if(cand.length && cand[cand.length-1].id===s.id){
+        p *= 1-easeInOut(clamp01((t-ev.atMs)/ev.durMs)); undone=true;
+      }
+    }
+  }
+  return {p, opacity: p<=0?0:opacity, undone,
+          drawing: t>=s.atMs && t<s.atMs+s.drawMs};
+}
+window.__draw = {strokeState:(id,t)=>strokeState(CONFIG.strokes.find(s=>s.id===id),t)};
+
+function render(t01){
+  const t=t01*CONFIG.durationMs;
+  let activeTool=null, liveCount=0, lastAction="—";
+  for(const {s,g,glow,ink,head,ptr} of strokeEls){
+    const st=strokeState(s,t);
+    const off=1-st.p;
+    ink.setAttribute("stroke-dashoffset",off);
+    glow.setAttribute("stroke-dashoffset",off);
+    g.setAttribute("opacity",st.opacity);
+    if(head) head.setAttribute("opacity", st.p>0.86? st.opacity*clamp01((st.p-0.86)/0.14):0);
+    if(st.drawing && st.p>0 && st.p<1){
+      const pt=ink.getPointAtLength(st.p*ink.getTotalLength());
+      ptr.setAttribute("cx",pt.x); ptr.setAttribute("cy",pt.y);
+      ptr.setAttribute("opacity",.95); activeTool=s.tool;
+    } else ptr.setAttribute("opacity",0);
+    if(st.p>0.02 && st.opacity>0.02) liveCount++;
+    if(t>=s.atMs) lastAction=`${s.tool.toUpperCase()} ${s.id}`;
+  }
+  for(const ev of CONFIG.events){
+    if(t>=ev.atMs && t<ev.atMs+ev.durMs+250){ activeTool=ev.type; lastAction=ev.type.toUpperCase(); }
+  }
+  for(const {id,r,t:tt} of toolEls){
+    const on=id===activeTool;
+    r.setAttribute("fill",on?"#ffd24a":"#0a2e1c");
+    r.setAttribute("stroke",on?"#ffd24a":"#1d5c3a");
+    tt.setAttribute("fill",on?"#04120b":"#eafff2");
+  }
+  status.textContent=`INK ${liveCount} STROKE${liveCount===1?"":"S"} · LAST ${lastAction}`;
+  clock.textContent=`t ${(t/1000).toFixed(2)}s / ${(CONFIG.durationMs/1000).toFixed(0)}s`;
+}
+window.__setProgress=t=>{render(clamp01(t));
+  document.getElementById("scrub").value=Math.round(clamp01(t)*1000);};
+const q=new URLSearchParams(location.search);
+render(q.has("t")?parseFloat(q.get("t")):0.35);
+document.getElementById("scrub").addEventListener("input",e=>render(e.target.value/1000));
+</script>

@@ -1,0 +1,51 @@
+{
+  "$schema-note": "NouGen source-teleport handoff packet v1 — ship state, not pixels. Receiver re-renders deterministically from t; phase continuity is a math property, not a sync hope.",
+  "examples": [
+    {
+      "checksum": "34cb24b8",
+      "destNode": "phoebus",
+      "originNode": "nou-box",
+      "rect": {
+        "h": 300,
+        "w": 400,
+        "x": 0,
+        "y": 130
+      },
+      "scene": "morning",
+      "sourceId": "nou-desk-card",
+      "state": {
+        "phasePeriodMs": 2400,
+        "quality": 90
+      },
+      "tOffset": 3000
+    },
+    {
+      "checksum": "ba9b1940",
+      "destNode": "blade",
+      "originNode": "phoebus",
+      "rect": {
+        "h": 300,
+        "w": 400,
+        "x": 0,
+        "y": 130
+      },
+      "scene": "morning",
+      "sourceId": "nou-desk-card",
+      "state": {
+        "phasePeriodMs": 2400,
+        "quality": 90
+      },
+      "tOffset": 7000
+    }
+  ],
+  "schema": {
+    "checksum": "string — FNV-1a 32-bit hex over canonical JSON of all fields above; receiver rejects on mismatch, fail loud",
+    "destNode": "string — receiver node id",
+    "originNode": "string — sender node id",
+    "rect": "{x,y,w,h} — placement in receiver scene coordinates",
+    "scene": "string — scene the source belongs to on the receiver",
+    "sourceId": "string — Teleport 'Identifier': the named feed, unique per source",
+    "state": "object — everything the source's render is a pure function of (periods, quality, seeds, CONFIG refs)",
+    "tOffset": "number ms — global timeline instant the hop was declared; receiver phase = f(t), never f(t - arrival)"
+  }
+}

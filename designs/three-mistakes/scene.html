@@ -1,0 +1,73 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Unbounded;src:url(fonts/Unbounded.ttf)}
+@font-face{font-family:ChakraPetch;src:url(fonts/ChakraPetch-Bold.ttf);font-weight:700}
+@font-face{font-family:ChakraPetch;src:url(fonts/ChakraPetch-SemiBold.ttf);font-weight:600}
+@font-face{font-family:JetBrainsMono;src:url(fonts/JetBrainsMono.ttf)}
+*{margin:0;box-sizing:border-box}body{background:#070907;color:#f2ead8;font-family:ChakraPetch;overflow:hidden}
+#stage{position:relative;width:1920px;height:1080px;background:radial-gradient(900px 600px at 70% 20%,#12351f,#070907 70%)}
+body.v #stage{width:1080px;height:1920px}
+.hud{position:absolute;top:44px;left:56px;right:56px;display:flex;justify-content:space-between;font-family:JetBrainsMono;font-size:24px;color:#c9a84c;letter-spacing:2px}
+h1{position:absolute;top:120px;left:56px;font-family:Unbounded;font-size:76px;line-height:1.05;color:#fff}
+h1 em{color:#37d67a;font-style:normal} .sub{position:absolute;top:300px;left:60px;font-size:34px;color:#cfc7ae;max-width:1500px}
+body.v h1{font-size:72px;top:150px}body.v .sub{top:360px;font-size:36px;max-width:960px}
+.panel{position:absolute;left:56px;right:56px;top:410px;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+body.v .panel{top:570px;grid-template-columns:1fr}
+.card{background:rgba(16,24,18,.92);border:2px solid #2c5c3a;border-radius:22px;padding:32px;min-height:200px}
+body.v .card{min-height:230px}
+.card b{font-family:Unbounded;font-size:34px;color:#37d67a;display:block;margin-bottom:14px}
+.card.gold{border-color:#8a6d2a}.card.gold b{color:#e8c766}.card.red{border-color:#7a2e2e}.card.red b{color:#ff7a6b}
+.card p{font-size:32px;line-height:1.35;color:#e9e2cf}
+.ticks{position:absolute;bottom:52px;left:56px;right:56px;display:flex;gap:14px}
+.tick{flex:1;height:10px;background:#263026;border-radius:5px}.tick.on{background:#37d67a}
+.foot{position:absolute;bottom:92px;left:56px;font-family:JetBrainsMono;font-size:24px;color:#9db3a2;letter-spacing:2px}
+</style></head><body><div id="stage">
+<div class="hud"><span>NOU GEN NEWS · THREE MISTAKES</span><span id="chap"></span></div>
+<h1 id="title"></h1><div class="sub" id="sub"></div><div class="panel" id="panel"></div>
+<div class="foot" id="foot"></div><div class="ticks" id="ticks"></div></div>
+<script>
+const CONFIG={durationMs:15000,fonts:{display:"Unbounded",secondary:"ChakraPetch",mono:"JetBrainsMono"},
+ops:[
+{id:"01",op:"read-before-run",title:"READ BEFORE<br><em>YOU RUN</em>",sub:"One command installs every skill in the package — without asking individually.",foot:"13 PACKAGES · 37 SKILLS · READ THE COMMAND FIRST",cards:[
+["⚠ INSTALLS ALL","No per-skill prompt. The command is the consent — read it like one.","red"],
+["YAML COLON FIX","A colon unquoted broke the file. Quote it — not one word changed.","gold"],
+["12 WORKED · 1 BROKE","Failure isolated to one line. Fix the format, keep the meaning.",""],
+["SKILL = INSTRUCTIONS","A skill is a job description, not magic. Teach it to edit first.",""]]},
+{id:"02",op:"brief",title:"BRIEF, NOT<br><em>“EDIT THIS”</em>",sub:"Mark every silence, repetition and weak line. Keep the strongest opening. Cut list, in order.",foot:"55s VOICEOVER IN · CUT LIST BEFORE CUTS",cards:[
+["✂ VAGUE LINE","Flagged before a single cut was made.","red"],
+["✂ REPEATED PRICE","Same number twice — one survives.","red"],
+["✂ WEAK EXAMPLE","Doesn't earn its seconds. Marked.","gold"],
+["✂ DOUBLE CTA","Two asks = no ask. Keep one.","gold"]]},
+{id:"03",op:"rules",title:"RULES FOR<br><em>CAPTIONS + SOUND</em>",sub:"Declared up front, checked at the end. Numbers, not vibes.",foot:"CAPTIONS ≤8 WORDS · PAUSES 0.3s · SFX BUDGET 4",cards:[
+["CAPTIONS","One line at a time, no more than eight words.",""],
+["PAUSES → 0.3s","Long silences reduced, not deleted. Breath survives.",""],
+["MUSIC WELL BELOW VO","Minimal tech, no vocals, never fighting the voice.","gold"],
+["SFX BUDGET: 4","Coin · shutter · pop · bell — each matched to its moment.","gold"]]},
+{id:"04",op:"self-check",title:"BUILD, THEN<br><em>CHECK YOURSELF</em>",sub:"55s → 52s, visuals, captions, price text, music, 1080p — then inspect one frame every 2 seconds.",foot:"SELF-CHECK: FRAME EVERY 2s · FIX BEFORE DELIVERY",cards:[
+["🔍 BRIGHT GREEN SCREEN","Spotted in self-check. Fixed before anyone saw it.",""],
+["🔍 LABEL LEFT EARLY","Disappeared too soon. Timing corrected.",""],
+["FIRST-ATTEMPT AIM","Use every skill, aim finished — then verify like a stranger.","gold"],
+["CHECK = CHECKLIST","Named faults, countable fixes. Not a vibe.","gold"]]},
+{id:"05",op:"three-mistakes",title:"THREE MISTAKES<br><em>STILL SHIPPED</em>",sub:"AI handled the heavy work. The final decision stayed human.",foot:"WATCH THE WHOLE VIDEO YOURSELF BEFORE PUBLISHING",cards:[
+["1 · WEAK LINES STAYED","No exact word-level timing — cutting could damage the VO.","red"],
+["2 · TRACKING MARKS","Faint marks left on the desk phone. Eyes catch what checks miss.","red"],
+["3 · PREVIEW MUSIC","Background track was preview quality, not final.","red"],
+["✓ HUMAN FINAL","Read install · brief · rules · self-check · watch it whole. Then publish.",""]]}]};
+window.__config=CONFIG;
+const q=new URLSearchParams(location.search);if(q.get("v")==="vertical")document.body.classList.add("v");
+const $=id=>document.getElementById(id);
+$("ticks").innerHTML=CONFIG.ops.map(()=>'<div class="tick"></div>').join("");
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=x=>1-Math.pow(1-x,3);
+function render(t){
+ const n=CONFIG.ops.length,seg=clamp(t,0,.9999)*n,i=Math.floor(seg),local=seg-i,op=CONFIG.ops[i];
+ $("chap").textContent=(i+1)+" / "+n+" · "+op.op.toUpperCase();
+ $("title").innerHTML=op.title;$("sub").textContent=op.sub;$("foot").textContent=op.foot;
+ $("panel").innerHTML=op.cards.map((c,j)=>{
+   const p=ease(clamp((local-.08-j*.13)/.25,0,1));
+   return `<div class="card ${c[2]}" style="opacity:${p};transform:translateY(${40*(1-p)}px)"><b>${c[0]}</b><p>${c[1]}</p></div>`}).join("");
+ [...$("ticks").children].forEach((el,j)=>el.className="tick"+(j<=i?" on":""));
+}
+window.__setProgress=render;
+if(q.has("t"))render(parseFloat(q.get("t")));else if(!q.has("clean")){
+ const t0=performance.now();(function loop(now){render(((now-t0)%CONFIG.durationMs)/CONFIG.durationMs);requestAnimationFrame(loop)})(t0);}
+else render(0);
+</script></body></html>

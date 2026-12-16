@@ -1,0 +1,56 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Unbounded;src:url(fonts/Unbounded.ttf);font-weight:200 900}
+@font-face{font-family:'Chakra Petch';src:url(fonts/ChakraPetch-Bold.ttf);font-weight:700}
+@font-face{font-family:'JetBrains Mono';src:url(fonts/JetBrainsMono.ttf)}
+*{margin:0;box-sizing:border-box}body{background:#05050a;overflow:hidden;font-family:'Chakra Petch';color:#ededed}
+#stage{position:relative;width:1920px;height:1080px;background:radial-gradient(1200px 700px at 30% 20%,#0a1f16,#05050a 70%)}
+body.v #stage{width:1080px;height:1920px}
+#title{position:absolute;left:70px;top:56px;font-family:Unbounded;font-weight:800;font-size:64px;line-height:1.05}
+#title b{color:#39ff88}#title i{color:#cfaf5a;font-style:normal}
+.hud{position:absolute;right:70px;top:64px;font-family:'JetBrains Mono';font-size:24px;letter-spacing:2px;color:#96a59b}
+#cards{position:absolute;left:70px;top:270px;display:flex;gap:28px}
+body.v #cards{flex-direction:column;top:340px}
+.card{width:400px;border:3px solid #3c5a4b;border-radius:22px;padding:32px;background:#0a0c10ee;transition:none}
+body.v .card{width:940px}
+.card .n{font-family:Unbounded;font-size:34px;font-weight:800;line-height:1.2}
+.card .c{font-family:'JetBrains Mono';font-size:30px;color:#cfaf5a;margin-top:14px}
+.card .a{font-size:26px;color:#96a59b;margin-top:8px}
+.card.on{border-color:#39ff88;box-shadow:0 0 50px #39ff8844}
+#pop{position:absolute;left:70px;bottom:170px;width:1180px;height:300px;border:3px solid #cfaf5a;border-radius:24px;background:#07120d;display:flex;align-items:center;justify-content:center;font-family:Unbounded;font-size:56px;font-weight:800;text-align:center}
+body.v #pop{width:940px;bottom:320px}
+#queue{position:absolute;right:70px;bottom:170px;width:470px;font-family:'JetBrains Mono';font-size:27px;line-height:1.9;border:2px solid #3c5a4b;border-radius:20px;padding:30px;background:#0a0c10ee}
+body.v #queue{left:70px;bottom:70px;width:940px}
+#queue b{color:#39ff88}
+</style></head><body><div id="stage">
+<div id="title">REWARD <b>THEATER</b><br><i>POINTS QUEUE</i></div><div class="hud">INSTRUMENT · REWARDS</div>
+<div id="cards"></div><div id="pop"></div><div id="queue"></div></div>
+<script>
+const CONFIG={durationMs:12000,fonts:{display:'Unbounded',secondary:'Chakra Petch',mono:'JetBrains Mono'},
+ rewards:[{name:'SHARD DROP',cost:500,action:'media-pop',atMs:2000,playMs:3000,viewer:'viewer_one'},
+ {name:'CHAIR TOSS',cost:1000,action:'scene-switch',atMs:3500,playMs:3000,viewer:'viewer_two'},
+ {name:'GOLD STING',cost:250,action:'sound-cue',atMs:5000,playMs:3000,viewer:'viewer_three'}]};
+window.__config=CONFIG;
+const q=new URLSearchParams(location.search);if(q.has('v'))document.body.classList.add('v');
+const $=id=>document.getElementById(id);
+// queue: redemptions play sequentially, never simultaneously (RewardsTheater lesson)
+function schedule(){let free=0;return CONFIG.rewards.map(r=>{const start=Math.max(r.atMs,free);free=start+r.playMs;
+ return {...r,start,end:start+r.playMs,waited:start-r.atMs};});}
+const SCH=schedule();
+function state(t){const playing=SCH.find(r=>t>=r.start&&t<r.end)||null;
+ return{playing:playing?playing.name:null,queued:SCH.filter(r=>t>=r.atMs&&t<r.start).map(r=>r.name),
+ done:SCH.filter(r=>t>=r.end).map(r=>r.name),spent:SCH.filter(r=>t>=r.atMs).reduce((s,r)=>s+r.cost,0)};}
+window.__rewards={state,schedule:SCH};
+$('cards').innerHTML=SCH.map((r,i)=>'<div class="card" id="card'+i+'"><div class="n">'+r.name+'</div><div class="c">'+r.cost+' PTS</div><div class="a">'+r.action+'</div></div>').join('');
+function render(t01){const t=t01*CONFIG.durationMs,s=state(t);
+ SCH.forEach((r,i)=>{const el=$('card'+i),on=s.playing===r.name;
+  el.className='card'+(on?' on':'');
+  const u=on?Math.min(1,(t-r.start)/300):0;el.style.transform='scale('+(1+0.05*u)+')';
+  el.style.opacity=t<r.atMs?0.45:1;});
+ $('pop').innerHTML=s.playing?('▶ '+s.playing):(s.done.length===3?'QUEUE CLEAR':'WAITING FOR REDEMPTION');
+ $('pop').style.opacity=s.playing?1:0.55;
+ $('queue').innerHTML='SPENT <b>'+s.spent+' PTS</b><br>PLAYING <b>'+(s.playing||'—')+'</b><br>QUEUED <b>'+(s.queued.join(', ')||'—')+'</b><br>DONE <b>'+s.done.length+'/3</b>';
+}
+window.__setProgress=render;
+if(q.has('t'))render(parseFloat(q.get('t')));else if(!q.has('clean')){let st=performance.now();
+ (function loop(n){render(((n-st)%CONFIG.durationMs)/CONFIG.durationMs);requestAnimationFrame(loop);})(st);}else render(0);
+</script></body></html>

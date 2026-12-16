@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Dynamic Delay — deterministic time-remap</title>
+<style>
+@font-face{font-family:"Unbounded";src:url("fonts/Unbounded.ttf") format("truetype");font-weight:200 900}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-SemiBold.ttf") format("truetype");font-weight:600}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-Bold.ttf") format("truetype");font-weight:700}
+@font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono.ttf") format("truetype");font-weight:100 800}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#040705;overflow:hidden;width:100%;height:100%}
+#stage{position:absolute;left:50%;top:50%;transform-origin:center;background:radial-gradient(1200px 700px at 78% 12%,rgba(46,204,113,.20),transparent 60%),radial-gradient(900px 600px at 8% 95%,rgba(255,176,32,.10),transparent 55%),#050807;color:#F2F7EE;font-family:"Chakra Petch",sans-serif;overflow:hidden}
+.grid{position:absolute;inset:0;background:linear-gradient(rgba(46,204,113,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(46,204,113,.07) 1px,transparent 1px);background-size:72px 72px;mask-image:radial-gradient(80% 80% at 50% 45%,#000 30%,transparent 100%)}
+.chrome{position:absolute;font-family:"JetBrains Mono",monospace;font-size:19px;letter-spacing:.18em;color:#8FA598}
+#topbar{top:34px;left:56px;right:56px;display:flex;justify-content:space-between;border-bottom:1px solid rgba(46,204,113,.35);padding-bottom:14px}
+#kicker{color:#2ECC71}#liveDot{color:#FFB020}
+h1{position:absolute;left:56px;top:104px;font-family:"Unbounded",sans-serif;font-weight:800;font-size:74px;letter-spacing:.02em;line-height:1.02;text-shadow:0 0 6px rgba(46,204,113,.55),0 0 22px rgba(46,204,113,.35),0 0 64px rgba(46,204,113,.22)}
+h1 .hot{color:#FFB020;text-shadow:0 0 6px rgba(255,176,32,.6),0 0 26px rgba(255,176,32,.35)}
+#sub{position:absolute;left:58px;top:196px;font-size:25px;letter-spacing:.14em;color:#C9D8CC}
+.card{position:absolute;border:1px solid rgba(46,204,113,.45);border-radius:18px;background:linear-gradient(160deg,rgba(20,34,26,.88),rgba(8,14,11,.92));box-shadow:0 24px 70px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.04) inset,0 1px 0 rgba(255,255,255,.14) inset;}
+.card .tag{position:absolute;top:16px;left:20px;font-family:"JetBrains Mono",monospace;font-size:18px;letter-spacing:.2em;color:#8FA598}
+.card .tc{position:absolute;bottom:14px;left:20px;font-family:"JetBrains Mono",monospace;font-size:30px;color:#F2F7EE}
+#mainCard{left:56px;top:262px;width:1180px;height:560px}
+#pipCard{right:56px;top:262px;width:560px;height:560px;border-color:rgba(255,176,32,.55)}
+canvas.feed{position:absolute;inset:0;width:100%;height:100%}
+#speedHud{position:absolute;right:56px;top:104px;text-align:right}
+#speedVal{font-family:"Unbounded",sans-serif;font-weight:800;font-size:84px;color:#2ECC71;text-shadow:0 0 8px rgba(46,204,113,.6),0 0 34px rgba(46,204,113,.35)}
+#speedMode{font-family:"JetBrains Mono",monospace;font-size:22px;letter-spacing:.3em;color:#FFB020;margin-top:2px}
+#bufferWrap{position:absolute;left:56px;right:56px;top:856px}
+#bufferLabel{display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:19px;letter-spacing:.18em;color:#8FA598;margin-bottom:10px}
+#bufferBar{height:26px;border:1px solid rgba(46,204,113,.5);border-radius:8px;overflow:hidden;background:rgba(255,255,255,.04);position:relative}
+#bufferFill{height:100%;width:0;background:repeating-linear-gradient(115deg,#2ECC71 0 18px,#27AE60 18px 36px);box-shadow:0 0 18px rgba(46,204,113,.7)}
+#liveEdge{position:absolute;right:0;top:-4px;bottom:-4px;width:4px;background:#FFB020;box-shadow:0 0 14px #FFB020}
+#timeline{position:absolute;left:56px;right:56px;top:958px;height:44px;display:flex;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.14)}
+.seg{height:100%;display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;font-size:16px;letter-spacing:.14em;color:#0A120D;font-weight:700;overflow:hidden;white-space:nowrap}
+#playhead{position:absolute;top:950px;width:3px;height:60px;background:#F2F7EE;box-shadow:0 0 12px #fff}
+#avLock{position:absolute;left:56px;bottom:30px;font-family:"JetBrains Mono",monospace;font-size:19px;letter-spacing:.16em;color:#8FA598}
+#avLock b{color:#2ECC71}
+#scrub{position:absolute;bottom:14px;right:24px;width:320px;display:none}
+body:not(.clean) #scrub{display:block}
+#stage.v h1{font-size:66px;top:118px}
+#stage.v #sub{top:276px;font-size:24px;max-width:900px;line-height:1.5}
+#stage.v #speedHud{top:372px;right:56px}
+#stage.v #speedVal{font-size:72px}
+#stage.v #mainCard{left:56px;top:540px;width:968px;height:600px}
+#stage.v #pipCard{left:56px;right:auto;top:1180px;width:968px;height:380px}
+#stage.v #bufferWrap{top:1600px}
+#stage.v #timeline{top:1706px}
+#stage.v #playhead{top:1698px}
+#stage.v #avLock{bottom:56px}
+</style></head><body>
+<div id="stage">
+ <div class="grid"></div>
+ <div class="chrome" id="topbar"><span id="kicker">NOU GEN NEWS · INSTRUMENT</span><span id="clock">T+0.00S</span><span><span id="liveDot">●</span> LIVE EDGE</span></div>
+ <h1>DYNAMIC <span class="hot">DELAY</span></h1>
+ <div id="sub">TIME-REMAP, NOT A BUFFER — DELAY IS A FUNCTION OF t</div>
+ <div id="speedHud"><div id="speedVal">1.00×</div><div id="speedMode">LIVE</div></div>
+ <div class="card" id="mainCard"><canvas class="feed" id="feedMain" width="1180" height="560"></canvas><div class="tag">OUTPUT · REMAPPED</div><div class="tc" id="tcMain">SRC 00:00.000</div></div>
+ <div class="card" id="pipCard"><canvas class="feed" id="feedPip" width="560" height="560"></canvas><div class="tag">SOURCE · LIVE TWIN</div><div class="tc" id="tcPip">LIVE 00:00.000</div></div>
+ <div id="bufferWrap"><div id="bufferLabel"><span>DELAY BUFFER (VIRTUAL — ZERO RAM)</span><span id="bufferVal">0 MS / 6000 MS CAP</span></div>
+  <div id="bufferBar"><div id="bufferFill"></div><div id="liveEdge"></div></div></div>
+ <div id="timeline"></div><div id="playhead"></div>
+ <div id="avLock">AUDIO OFFSET <b id="avVal">= DELAY</b> · A/V Δ <b>0 MS</b> · LOCKED</div>
+ <input id="scrub" type="range" min="0" max="1000" value="0">
+</div>
+<script>
+/* CONFIG — the ONLY customization step.
+   segments compose sourceT(t): piecewise-integrated, pure.
+   mode speeds: normal 1 · slow <1 · fast >1 · rewind <0 · freeze 0.
+   audioOffsetMs "=delayMs" locks audio to the video delay (A/V Δ 0). */
+const CONFIG={
+ kicker:"NOU GEN NEWS · INSTRUMENT", title:"DYNAMIC DELAY",
+ durationMs:12000, bufferMs:6000, audioOffsetMs:"=delayMs",
+ colors:{bg:"#050807",accent:"#2ECC71",accent2:"#27AE60",hot:"#FFB020",ink:"#F2F7EE",dim:"#8FA598"},
+ fonts:{display:"Unbounded",secondary:"Chakra Petch",mono:"JetBrains Mono"},
+ segments:[
+  {atMs:0,    mode:"normal", speed:1,    durationMs:2000, label:"LIVE"},
+  {atMs:2000, mode:"slow",   speed:0.25, durationMs:4000, label:"SLOW-MO"},
+  {atMs:6000, mode:"freeze", speed:0,    durationMs:1000, label:"FREEZE"},
+  {atMs:7000, mode:"rewind", speed:-1,   durationMs:1000, label:"REWIND"},
+  {atMs:8000, mode:"fast",   speed:3,    durationMs:3000, label:"CATCH UP"},
+  {atMs:11000,mode:"normal", speed:1,    durationMs:1000, label:"LIVE"}
+ ]};
+window.__config=CONFIG;
+const $=id=>document.getElementById(id), C=CONFIG.colors;
+const params=new URLSearchParams(location.search);
+const VERTICAL=params.has("v");
+const W=VERTICAL?1080:1920, H=VERTICAL?1920:1080;
+const stage=$("stage"); stage.style.width=W+"px"; stage.style.height=H+"px";
+if(VERTICAL)stage.classList.add("v");
+if(params.has("clean"))document.body.classList.add("clean");
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H);stage.style.transform=`translate(-50%,-50%) scale(${s})`}
+addEventListener("resize",fit);fit();
+if(VERTICAL){$("feedMain").width=968;$("feedMain").height=600;$("feedPip").width=968;$("feedPip").height=380}
+const SEGS=[...CONFIG.segments].sort((a,b)=>a.atMs-b.atMs);
+function segAt(tMs){let s=SEGS[0];for(const g of SEGS)if(tMs>=g.atMs)s=g;return s}
+function sourceT(tMs){
+ let src=0,prev=0;
+ for(const g of SEGS){
+  if(tMs<=g.atMs)break;
+  const end=Math.min(tMs,g.atMs+g.durationMs);
+  if(end>Math.max(prev,g.atMs))src+=g.speed*(end-Math.max(prev,g.atMs));
+  prev=Math.max(prev,g.atMs+g.durationMs);
+  if(tMs<g.atMs+g.durationMs)break;
+ }
+ if(tMs>prev)src+=(tMs-prev)*1;
+ return Math.max(0,src);
+}
+function delayMs(tMs){return tMs-sourceT(tMs)}
+window.__remap={sourceT,delayMs,segAt,CONFIG};
+const easeOutExpo=x=>x>=1?1:1-Math.pow(2,-10*x);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const fmt=ms=>{ms=Math.max(0,Math.round(ms));const m=String(Math.floor(ms/60000)).padStart(2,"0"),s=String(Math.floor(ms/1000)%60).padStart(2,"0"),r=String(ms%1000).padStart(3,"0");return `${m}:${s}.${r}`};
+const segColors={normal:"#2ECC71",slow:"#7ED6A5",freeze:"#C9D8CC",rewind:"#FFB020",fast:"#F5C542"};
+for(const g of SEGS){const d=document.createElement("div");d.className="seg";
+ d.style.width=(g.durationMs/CONFIG.durationMs*100)+"%";d.style.background=segColors[g.mode]||"#2ECC71";
+ d.textContent=g.durationMs>=1500?g.label:"";$("timeline").appendChild(d)}
+function drawFeed(cv,srcMs,live){
+ const x=cv.getContext("2d"),w=cv.width,h=cv.height,cx=w/2,cy=h/2;
+ x.clearRect(0,0,w,h);
+ const R=Math.min(w,h)*0.30;
+ for(let i=0;i<3;i++){x.beginPath();x.strokeStyle=`rgba(46,204,113,${0.35-i*0.09})`;x.lineWidth=2;
+  x.setLineDash([6,10]);x.lineDashOffset=-srcMs/40*(i%2?-1:1);
+  x.arc(cx,cy-30,R*(0.62+i*0.24),0,Math.PI*2);x.stroke()}
+ x.setLineDash([]);
+ const a=srcMs/2000*Math.PI*2-Math.PI/2;
+ const dx=cx+Math.cos(a)*R*1.10,dy=cy-30+Math.sin(a)*R*1.10;
+ const grd=x.createRadialGradient(dx,dy,0,dx,dy,46);
+ grd.addColorStop(0,live?"rgba(255,176,32,.95)":"rgba(46,204,113,.95)");grd.addColorStop(1,"rgba(0,0,0,0)");
+ x.fillStyle=grd;x.beginPath();x.arc(dx,dy,46,0,Math.PI*2);x.fill();
+ x.fillStyle=live?C.hot:C.accent;x.beginPath();x.arc(dx,dy,13,0,Math.PI*2);x.fill();
+ const sa=(srcMs%60000)/60000*Math.PI*2-Math.PI/2;
+ const ma=(srcMs%3600000)/3600000*Math.PI*2-Math.PI/2;
+ x.strokeStyle=C.ink;x.lineCap="round";
+ x.lineWidth=7;x.beginPath();x.moveTo(cx,cy-30);x.lineTo(cx+Math.cos(ma)*R*0.55,cy-30+Math.sin(ma)*R*0.55);x.stroke();
+ x.strokeStyle=live?C.hot:C.accent;x.lineWidth=4;
+ x.beginPath();x.moveTo(cx,cy-30);x.lineTo(cx+Math.cos(sa)*R*0.92,cy-30+Math.sin(sa)*R*0.92);x.stroke();
+ x.fillStyle=C.ink;x.beginPath();x.arc(cx,cy-30,8,0,Math.PI*2);x.fill();
+ const bars=42,bw=(w-120)/bars,base=h-96;
+ for(let i=0;i<bars;i++){
+  const bucket=Math.floor(srcMs/90)+i;
+  const amp=0.25+0.75*Math.abs(Math.sin(bucket*1.7)*Math.cos(bucket*0.53));
+  const bh=amp*74;
+  x.fillStyle=i%7===0?C.hot:"rgba(46,204,113,.85)";
+  x.fillRect(60+i*bw,base-bh,bw*0.55,bh);
+ }
+}
+const MODE_LABEL={normal:"LIVE",slow:"SLOW-MO",freeze:"FREEZE",rewind:"REWIND",fast:"CATCHING UP"};
+let manual=false;
+function render(t){
+ t=clamp(t,0,1);
+ const tMs=t*CONFIG.durationMs, src=sourceT(tMs), delay=delayMs(tMs), seg=segAt(tMs);
+ const intro=easeOutExpo(clamp(t/0.06,0,1));
+ stage.style.opacity=0.25+0.75*intro;
+ drawFeed($("feedMain"),src,false);
+ drawFeed($("feedPip"),tMs,true);
+ $("tcMain").textContent="SRC "+fmt(src);
+ $("tcPip").textContent="LIVE "+fmt(tMs);
+ $("clock").textContent="T+"+(tMs/1000).toFixed(2)+"S";
+ $("speedVal").textContent=seg.speed.toFixed(2)+"×";
+ $("speedVal").style.color=seg.mode==="rewind"||seg.mode==="fast"?C.hot:C.accent;
+ $("speedMode").textContent=MODE_LABEL[seg.mode]||seg.mode.toUpperCase();
+ $("bufferFill").style.width=clamp(delay/CONFIG.bufferMs*100,0,100)+"%";
+ $("bufferVal").textContent=`${Math.round(delay)} MS / ${CONFIG.bufferMs} MS CAP`;
+ $("avVal").textContent=`= ${Math.round(delay)} MS`;
+ const tl=$("timeline").getBoundingClientRect(), st=stage.getBoundingClientRect(), scale=st.width/W;
+ $("playhead").style.left=((tl.left-st.left)/scale + t*(tl.width/scale))+"px";
+ $("scrub").value=Math.round(t*1000);
+}
+window.__setProgress=t=>{manual=true;render(t)};
+$("scrub").addEventListener("input",e=>{manual=true;render(e.target.value/1000)});
+const t0=performance.now();
+(function loop(now){if(!manual){const t=((now-t0)%(CONFIG.durationMs+1200))/CONFIG.durationMs;render(Math.min(t,1))}requestAnimationFrame(loop)})(t0);
+render(params.has("t")?parseFloat(params.get("t")):0);
+if(params.has("t"))manual=true;
+</script></body></html>

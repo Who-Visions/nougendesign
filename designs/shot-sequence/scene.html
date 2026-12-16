@@ -1,0 +1,65 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Unbounded;src:url(fonts/Unbounded.ttf);font-weight:200 900}
+@font-face{font-family:'Chakra Petch';src:url(fonts/ChakraPetch-Bold.ttf);font-weight:700}
+@font-face{font-family:'JetBrains Mono';src:url(fonts/JetBrainsMono.ttf)}
+*{margin:0;box-sizing:border-box}body{background:#05050a;overflow:hidden;font-family:'Chakra Petch';color:#ededed}
+#stage{position:relative;width:1920px;height:1080px;background:radial-gradient(1200px 700px at 30% 20%,#0a1f16,#05050a 70%)}
+body.v #stage{width:1080px;height:1920px}
+#title{position:absolute;left:70px;top:56px;font-family:Unbounded;font-weight:800;font-size:60px;line-height:1.05}
+#title b{color:#39ff88}#title i{color:#cfaf5a;font-style:normal}
+.hud{position:absolute;right:70px;top:64px;font-family:'JetBrains Mono';font-size:24px;letter-spacing:2px;color:#96a59b}
+#film{position:absolute;left:70px;top:280px;display:flex;gap:16px}
+body.v #film{flex-wrap:wrap;width:940px;top:340px}
+.shot{width:196px;height:300px;border:3px solid #3c5a4b;border-radius:14px;position:relative;overflow:hidden;background:#0a0c10}
+body.v .shot{width:290px;height:360px}
+.shot .dot{position:absolute;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#39ff88 60%,#0a5c38)}
+.shot .lab{position:absolute;left:12px;bottom:10px;font-family:'JetBrains Mono';font-size:19px;color:#96a59b}
+.shot.on{border-color:#cfaf5a;box-shadow:0 0 36px #cfaf5a55}
+#wave{position:absolute;left:70px;bottom:210px;width:1780px;height:130px;border:2px solid #3c5a4b;border-radius:14px}
+body.v #wave{width:940px;bottom:430px}
+#info{position:absolute;left:70px;bottom:90px;font-family:'JetBrains Mono';font-size:28px;line-height:1.8;color:#96a59b}
+body.v #info{bottom:180px}
+#info b{color:#39ff88}
+#grade{position:absolute;right:70px;bottom:90px;font-family:'JetBrains Mono';font-size:24px;color:#cfaf5a}
+body.v #grade{bottom:90px;left:70px}
+</style></head><body><div id="stage">
+<div id="title">SHOT <b>SEQUENCE</b><br><i>SIMPLE EDITING</i></div><div class="hud">INSTRUMENT · SEQUENCE</div>
+<div id="film"></div><canvas id="wave" width="1780" height="130"></canvas>
+<div id="info"></div><div id="grade"></div></div>
+<script>
+const CONFIG={durationMs:12000,fonts:{display:'Unbounded',secondary:'Chakra Petch',mono:'JetBrains Mono'},
+ bpm:120,clipMs:1333,chapters:['HOOK','BUILD','PAYOFF'],songs:2,
+ shots:['reach','grab','lift','turn','step','push','rise','land','smile']};
+window.__config=CONFIG;
+const q=new URLSearchParams(location.search);if(q.has('v'))document.body.classList.add('v');
+const $=id=>document.getElementById(id);
+$('film').innerHTML=CONFIG.shots.map((s,i)=>'<div class="shot" id="shot'+i+'"><div class="dot"></div><div class="lab">'+(i+1)+' '+s+'</div></div>').join('');
+function state(t){const idx=Math.min(8,Math.floor(t/CONFIG.clipMs));
+ return{shot:idx+1,action:CONFIG.shots[idx],chapter:CONFIG.chapters[Math.floor(idx/3)],
+ beat:Math.floor(t/(60000/CONFIG.bpm)),dip:idx%3===0};}
+window.__shots={state};
+function render(t01){const t=t01*CONFIG.durationMs,s=state(t);
+ CONFIG.shots.forEach((_,i)=>{const el=$('shot'+i);el.className='shot'+(i===s.shot-1?' on':'');
+  const local=Math.max(0,Math.min(1,(t-i*CONFIG.clipMs)/CONFIG.clipMs));
+  const dot=el.querySelector('.dot'),w=el.clientWidth,h=el.clientHeight;
+  // motion flows: dot exits right of one shot, enters left of next, same height curve
+  dot.style.transform='translate('+(-20+local*(w-10))+'px,'+(h/2-27+Math.sin(local*Math.PI)*-60)+'px)';
+  el.style.filter=t>10000?'saturate(1.35) contrast(1.12)':'saturate(0.55) contrast(0.92)';});
+ const c=$('wave'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+ ctx.strokeStyle='#39ff88';ctx.lineWidth=3;ctx.beginPath();
+ for(let x=0;x<c.width;x++){const tt=x/c.width*CONFIG.durationMs;
+  const dip=(tt%CONFIG.clipMs)<120?0.25:1;
+  const y=65+Math.sin(tt/90)*34*dip*(0.6+0.4*Math.sin(tt/1400));
+  x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}
+ ctx.stroke();
+ ctx.strokeStyle='#cfaf5a';for(let i=0;i<=9;i++){const x=i*CONFIG.clipMs/CONFIG.durationMs*c.width;
+  ctx.beginPath();ctx.moveTo(x,8);ctx.lineTo(x,122);ctx.stroke();}
+ const px=t/CONFIG.durationMs*c.width;ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,130);ctx.stroke();
+ $('info').innerHTML='CHAPTER <b>'+s.chapter+'</b> · SHOT <b>'+s.shot+'/9 '+s.action+'</b> · equal clips 1.33s<br>'+
+  'MUSIC <b>120 BPM</b> · dips = cuts · SFX layer named · 2 songs';
+ $('grade').textContent=t>10000?'GRADE: one-click last — light/practicals/color objects first':'GRADE: flat — light first, grade last';
+}
+window.__setProgress=render;
+if(q.has('t'))render(parseFloat(q.get('t')));else if(!q.has('clean')){let st=performance.now();
+ (function loop(n){render(((n-st)%CONFIG.durationMs)/CONFIG.durationMs);requestAnimationFrame(loop);})(st);}else render(0);
+</script></body></html>

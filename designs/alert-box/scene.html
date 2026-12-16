@@ -1,0 +1,53 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Unbounded;src:url(fonts/Unbounded.ttf);font-weight:200 900}
+@font-face{font-family:'Chakra Petch';src:url(fonts/ChakraPetch-Bold.ttf);font-weight:700}
+@font-face{font-family:'JetBrains Mono';src:url(fonts/JetBrainsMono.ttf)}
+*{margin:0;box-sizing:border-box}body{background:#05050a;overflow:hidden;font-family:'Chakra Petch';color:#ededed}
+#stage{position:relative;width:1920px;height:1080px;background:radial-gradient(1200px 700px at 30% 20%,#0a1f16,#05050a 70%)}
+body.v #stage{width:1080px;height:1920px}
+#title{position:absolute;left:70px;top:56px;font-family:Unbounded;font-weight:800;font-size:64px;line-height:1.05}
+#title b{color:#39ff88}#title i{color:#cfaf5a;font-style:normal}
+.hud{position:absolute;right:70px;top:64px;font-family:'JetBrains Mono';font-size:24px;letter-spacing:2px;color:#96a59b}
+#alert{position:absolute;left:50%;top:420px;transform:translateX(-50%);width:1100px;border:4px solid #39ff88;border-radius:28px;background:#07120df2;padding:56px;text-align:center;box-shadow:0 0 80px #39ff8833}
+body.v #alert{width:940px;top:620px}
+#alert .type{font-family:'JetBrains Mono';font-size:30px;letter-spacing:6px;color:#cfaf5a}
+#alert .name{font-family:Unbounded;font-size:76px;font-weight:800;margin:18px 0}
+#alert .msg{font-size:36px;color:#c8d6cc}
+#alert .cue{font-family:'JetBrains Mono';font-size:24px;color:#96a59b;margin-top:22px}
+#queue{position:absolute;left:70px;bottom:90px;font-family:'JetBrains Mono';font-size:27px;line-height:1.9;color:#96a59b}
+#queue b{color:#39ff88}
+</style></head><body><div id="stage">
+<div id="title">ALERT <b>BOX</b><br><i>NOU GEN NEWS</i></div><div class="hud">INSTRUMENT · ALERTS</div>
+<div id="alert"><div class="type"></div><div class="name"></div><div class="msg"></div><div class="cue"></div></div>
+<div id="queue"></div></div>
+<script>
+const CONFIG={durationMs:12000,fonts:{display:'Unbounded',secondary:'Chakra Petch',mono:'JetBrains Mono'},
+ alerts:[{type:'FOLLOW',name:'shard_watcher',amount:'',message:'joined the desk',atMs:1500,showMs:3000,cue:'soft chime'},
+ {type:'DONATE',name:'desk_friend',amount:'$25',message:'for the chairs',atMs:3500,showMs:3000,cue:'gold sting'},
+ {type:'SUB',name:'morning_regular',amount:'Tier 1',message:'6 months at the desk',atMs:6000,showMs:3000,cue:'warm swell'},
+ {type:'RAID',name:'night_desk',amount:'42 viewers',message:'raid incoming',atMs:8500,showMs:3000,cue:'alarm pulse'}]};
+window.__config=CONFIG;
+const q=new URLSearchParams(location.search);if(q.has('v'))document.body.classList.add('v');
+const $=id=>document.getElementById(id);
+let free=0;const SCH=CONFIG.alerts.map(a=>{const s=Math.max(a.atMs,free);free=s+a.showMs;return{...a,start:s,end:s+a.showMs};});
+function state(t){const cur=SCH.find(a=>t>=a.start&&t<a.end)||null;
+ return{current:cur?cur.type+':'+cur.name:null,queued:SCH.filter(a=>t>=a.atMs&&t<a.start).length,
+ done:SCH.filter(a=>t>=a.end).length};}
+window.__alerts={state,schedule:SCH};
+function render(t01){const t=t01*CONFIG.durationMs,s=state(t),cur=SCH.find(a=>t>=a.start&&t<a.end);
+ const el=$('alert');
+ if(cur){const u=Math.min(1,(t-cur.start)/350),spring=1-Math.pow(1-u,3);
+  el.style.opacity=1;el.style.transform='translateX(-50%) translateY('+((1-spring)*120)+'px) scale('+(0.85+0.15*spring)+')';
+  el.querySelector('.type').textContent=cur.type+(cur.amount?' · '+cur.amount:'');
+  el.querySelector('.name').textContent=cur.name;
+  el.querySelector('.msg').textContent=cur.message;
+  el.querySelector('.cue').textContent='sound cue: '+cur.cue;
+ }else{el.style.opacity=0.25;el.querySelector('.type').textContent='STANDBY';
+  el.querySelector('.name').textContent='NOU GEN NEWS';el.querySelector('.msg').textContent='alerts queue here';
+  el.querySelector('.cue').textContent='';}
+ $('queue').innerHTML='QUEUE <b>'+s.queued+'</b> · SHOWN <b>'+s.done+'/4</b> · never overlapping';
+}
+window.__setProgress=render;
+if(q.has('t'))render(parseFloat(q.get('t')));else if(!q.has('clean')){let st=performance.now();
+ (function loop(n){render(((n-st)%CONFIG.durationMs)/CONFIG.durationMs);requestAnimationFrame(loop);})(st);}else render(0);
+</script></body></html>

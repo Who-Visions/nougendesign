@@ -1,0 +1,61 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Unbounded;src:url(fonts/Unbounded.ttf);font-weight:200 900}
+@font-face{font-family:'Chakra Petch';src:url(fonts/ChakraPetch-Bold.ttf);font-weight:700}
+@font-face{font-family:'JetBrains Mono';src:url(fonts/JetBrainsMono.ttf)}
+*{margin:0;box-sizing:border-box}body{background:#05050a;overflow:hidden;font-family:'Chakra Petch',sans-serif;color:#ededed}
+#stage{position:relative;width:1920px;height:1080px;background:radial-gradient(1200px 700px at 30% 20%,#0a1f16,#05050a 70%)}
+body.v #stage{width:1080px;height:1920px}
+.hud{position:absolute;font-family:'JetBrains Mono',monospace;font-size:24px;letter-spacing:2px;color:#96a59b}
+#title{position:absolute;left:70px;top:56px;font-family:Unbounded;font-weight:800;font-size:64px;line-height:1.05}
+#title b{color:#39ff88}#title i{color:#cfaf5a;font-style:normal}
+#feed{position:absolute;left:70px;top:250px;width:1180px;height:640px;border:3px solid #10b981;border-radius:24px;background:#07120d;overflow:hidden}
+body.v #feed{width:940px;height:900px;top:330px}
+#bug{position:absolute;right:36px;top:30px;font-family:Unbounded;font-weight:800;font-size:40px;padding:10px 26px;border-radius:12px;background:#ff463c;color:#fff}
+#clock{position:absolute;left:44px;bottom:36px;font-family:'JetBrains Mono',monospace;font-size:44px;color:#cfaf5a}
+#ball{position:absolute;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#39ff88 55%,#0a5c38);box-shadow:0 0 60px #39ff8866}
+#ring{position:absolute;left:70px;bottom:80px;width:1180px;height:54px;border:2px solid #3c5a4b;border-radius:12px;overflow:hidden}
+body.v #ring{width:940px;bottom:300px}
+#buf{height:100%;background:linear-gradient(90deg,#10b981,#39ff88)}
+#cap{position:absolute;left:70px;bottom:150px;font-size:34px}
+body.v #cap{bottom:380px}
+#panel{position:absolute;right:70px;top:250px;width:470px;border:2px solid #cfaf5a;border-radius:20px;padding:34px;background:#0a0c10ee;font-family:'JetBrains Mono',monospace;font-size:27px;line-height:1.9}
+body.v #panel{top:1320px;left:70px;width:940px}
+#panel b{color:#39ff88}#wipe{position:absolute;inset:0;background:#cfaf5a;transform-origin:left;pointer-events:none;opacity:0}
+</style></head><body><div id="stage">
+<div id="title">INSTANT <b>REPLAY</b><br><i>BUFFER CAPTURE</i></div>
+<div class="hud" style="right:70px;top:64px">INSTRUMENT · REPLAY</div>
+<div id="feed"><div id="ball"></div><div id="bug">LIVE</div><div id="clock">00:00.0</div></div>
+<div id="cap"></div><div id="ring"><div id="buf"></div></div>
+<div id="panel"></div><div id="wipe"></div></div>
+<script>
+const CONFIG={durationMs:12000,bufferMs:8000,replayAtMs:6000,replayWindowMs:4000,replaySpeed:0.35,wipeMs:450,
+ fonts:{display:'Unbounded',secondary:'Chakra Petch',mono:'JetBrains Mono'}};
+window.__config=CONFIG;
+const q=new URLSearchParams(location.search);if(q.has('v'))document.body.classList.add('v');
+const $=id=>document.getElementById(id);
+function sourceT(t){const A=CONFIG.replayAtMs,W=CONFIG.replayWindowMs,S=CONFIG.replaySpeed;
+ if(t<A)return t;const rd=W/S;if(t<A+rd)return (A-W)+(t-A)*S;return t-rd;}
+function phase(t){const A=CONFIG.replayAtMs,rd=CONFIG.replayWindowMs/CONFIG.replaySpeed;
+ if(t<A)return'LIVE BUFFERING';if(t<A+rd)return'REPLAY';return'BACK TO LIVE';}
+window.__replay={sourceT,phase};
+function fmt(ms){const s=Math.max(0,ms)/1000;return String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0');}
+function render(t01){const t=t01*CONFIG.durationMs,st=sourceT(t),ph=phase(t);
+ const feed=$('feed'),fw=feed.clientWidth,fh=feed.clientHeight;
+ const x=fw/2+Math.cos(st/900)*(fw/2-140),y=fh/2+Math.sin(st/620)*(fh/2-140);
+ $('ball').style.transform='translate('+(x-45)+'px,'+(y-45)+'px) scale('+(ph==='REPLAY'?1.35:1)+')';
+ $('bug').textContent=ph==='REPLAY'?'REPLAY':'LIVE';
+ $('bug').style.background=ph==='REPLAY'?'#cfaf5a':'#ff463c';$('bug').style.color=ph==='REPLAY'?'#05050a':'#fff';
+ $('clock').textContent=fmt(st);
+ $('buf').style.width=(Math.min(1,t/CONFIG.bufferMs)*100)+'%';
+ $('cap').textContent=ph==='LIVE BUFFERING'?'Ring buffer filling - last 8s always held':
+   ph==='REPLAY'?'Captured window replaying at 0.35x - framing locked':'Replay done - back to the live edge';
+ const A=CONFIG.replayAtMs,rd=CONFIG.replayWindowMs/CONFIG.replaySpeed;
+ const wipeP=Math.min(1,Math.max(0,1-Math.abs(t-A)/CONFIG.wipeMs)+Math.max(0,1-Math.abs(t-(A+rd))/CONFIG.wipeMs));
+ $('wipe').style.transform='scaleX('+wipeP+')';$('wipe').style.opacity=wipeP>0?0.85:0;
+ $('panel').innerHTML='PHASE <b>'+ph+'</b><br>BUFFER <b>'+(Math.min(t,CONFIG.bufferMs)/1000).toFixed(1)+'s / 8.0s</b><br>'+
+  'WINDOW <b>4.0s</b> SPEED <b>0.35x</b><br>SOURCE T <b>'+fmt(st)+'</b><br>DELAY <b>'+((t-st)/1000).toFixed(1)+'s</b>';
+}
+window.__setProgress=render;
+if(q.has('t'))render(parseFloat(q.get('t')));else if(!q.has('clean')){let s=performance.now();
+ (function loop(n){render(((n-s)%CONFIG.durationMs)/CONFIG.durationMs);requestAnimationFrame(loop);})(s);}else render(0);
+</script></body></html>

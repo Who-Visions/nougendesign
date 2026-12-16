@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Voice-Reactive Presence</title>
+<style>
+@font-face{font-family:"Unbounded";src:url("fonts/Unbounded.ttf") format("truetype");font-weight:200 900}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-SemiBold.ttf") format("truetype");font-weight:600}
+@font-face{font-family:"Chakra Petch";src:url("fonts/ChakraPetch-Bold.ttf") format("truetype");font-weight:700}
+@font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono.ttf") format("truetype");font-weight:100 800}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow:hidden;background:#050807}
+#stage{position:relative;overflow:hidden;font-family:"Chakra Petch",sans-serif;color:var(--ink);background:radial-gradient(1200px 800px at 28% 30%,#0d2b1c 0%,var(--bg) 62%)}
+body.land #stage{width:1920px;height:1080px} body.vert #stage{width:1080px;height:1920px}
+.vol{position:absolute;border-radius:50%;pointer-events:none}
+#volA{width:1000px;height:1000px;left:-280px;top:-380px;background:radial-gradient(circle,var(--accent) 0%,transparent 62%);opacity:.32}
+#volB{width:820px;height:820px;right:-280px;bottom:-300px;background:radial-gradient(circle,var(--hot) 0%,transparent 62%);opacity:.14}
+#floor{position:absolute;left:-300px;right:-300px;bottom:-30px;height:480px;transform:rotateX(64deg);transform-origin:50% 100%;
+ background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--accent) 32%,transparent) 0 2px,transparent 2px 110px),
+ repeating-linear-gradient(0deg,color-mix(in srgb,var(--accent) 26%,transparent) 0 2px,transparent 2px 110px);
+ -webkit-mask-image:linear-gradient(to top,black 50%,transparent 98%);mask-image:linear-gradient(to top,black 50%,transparent 98%);opacity:.45}
+#grain{position:absolute;inset:0;opacity:.5;mix-blend-mode:overlay;pointer-events:none}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,transparent 52%,rgba(0,0,0,.55) 100%);pointer-events:none}
+.chrome{position:absolute;font-family:"JetBrains Mono",monospace;color:var(--dim);letter-spacing:.18em;font-size:19px}
+#topbar{top:44px;left:64px;right:64px;display:flex;justify-content:space-between;border-bottom:1px solid color-mix(in srgb,var(--accent) 35%,transparent);padding-bottom:16px}
+#topbar b{color:var(--accent);font-weight:700}
+body.vert #topbar{left:48px;right:48px}
+#card{position:absolute;left:150px;top:190px;width:760px;height:760px}
+body.vert #card{left:150px;top:210px;width:780px;height:780px}
+.glow{position:absolute;border-radius:50%;background:radial-gradient(circle,var(--accent) 0%,transparent 65%)}
+#frame{position:absolute;inset:0;border-radius:34px;overflow:hidden;background:rgba(10,24,17,.72);
+ border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22);}
+#frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.corner{position:absolute;width:54px;height:54px;border:4px solid var(--hot);z-index:5}
+.c1{left:-14px;top:-14px;border-right:0;border-bottom:0;border-radius:18px 0 0 0}
+.c2{right:-14px;top:-14px;border-left:0;border-bottom:0;border-radius:0 18px 0 0}
+.c3{left:-14px;bottom:-14px;border-right:0;border-top:0;border-radius:0 0 0 18px}
+.c4{right:-14px;bottom:-14px;border-left:0;border-top:0;border-radius:0 0 18px 0}
+#ring{position:absolute;inset:-46px;border-radius:50%;border:2px dashed color-mix(in srgb,var(--accent) 60%,transparent)}
+#side{position:absolute;left:1010px;top:230px;width:760px}
+body.vert #side{left:90px;top:1060px;width:900px}
+body.vert #meterWrap{margin-top:34px} body.vert #wave{height:110px;margin-top:30px} body.vert #role{margin-bottom:30px}
+#kicker{font-family:"JetBrains Mono",monospace;letter-spacing:.34em;color:var(--hot);font-size:24px;margin-bottom:18px}
+#name{font-family:"Unbounded",sans-serif;font-weight:800;font-size:118px;line-height:1;letter-spacing:.02em;
+ text-shadow:0 0 6px rgba(245,240,255,.55),0 0 22px color-mix(in srgb,var(--accent) 65%,transparent),0 0 60px color-mix(in srgb,var(--accent) 40%,transparent)}
+#role{font-size:32px;color:var(--dim);margin:20px 0 44px;letter-spacing:.06em}
+#state{display:inline-flex;align-items:center;gap:16px;font-family:"JetBrains Mono",monospace;font-size:30px;letter-spacing:.26em;
+ padding:16px 28px;border-radius:999px;border:2px solid var(--accent);color:var(--accent);background:rgba(8,30,19,.65)}
+#dot{width:22px;height:22px;border-radius:50%;background:var(--accent)}
+#meterWrap{margin-top:52px}
+.mlabel{font-family:"JetBrains Mono",monospace;font-size:19px;letter-spacing:.24em;color:var(--dim);display:flex;justify-content:space-between;margin-bottom:12px}
+#meter{position:relative;height:44px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);overflow:hidden}
+#level{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--accent),var(--hot));border-radius:10px}
+#thresh{position:absolute;top:-4px;bottom:-4px;width:4px;background:var(--ink);box-shadow:0 0 12px var(--ink)}
+#wave{margin-top:44px;width:100%;height:150px}
+#hud{position:absolute;left:64px;bottom:44px;display:flex;gap:14px}
+body.vert #hud{left:48px;bottom:36px;flex-wrap:wrap;max-width:980px}
+.chip{font-family:"JetBrains Mono",monospace;font-size:17px;letter-spacing:.16em;color:var(--dim);
+ border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);border-radius:8px;padding:9px 14px;background:rgba(6,18,12,.6)}
+.chip b{color:var(--accent)}
+#scrub{position:absolute;left:0;right:0;bottom:0;height:36px;opacity:.85}
+</style></head><body class="land">
+<div id="stage">
+ <div class="vol" id="volA"></div><div class="vol" id="volB"></div><div id="floor"></div>
+ <div class="chrome" id="topbar"><span><b>NOU GEN NEWS</b> · PRESENCE</span><span id="clock">T+0.00s</span></div>
+ <div id="card"><div class="glow" id="g1"></div><div class="glow" id="g2"></div><div class="glow" id="g3"></div>
+  <div id="ring"></div><div id="frame"><img id="imgIdle"><img id="imgSpeak"></div>
+  <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div></div>
+ <div id="side"><div id="kicker"></div><div id="name"></div><div id="role"></div>
+  <div id="state"><div id="dot"></div><span id="stateTxt">IDLE</span></div>
+  <div id="meterWrap"><div class="mlabel"><span>LIVE LEVEL</span><span id="db">-inf dB</span></div>
+   <div id="meter"><div id="level"></div><div id="thresh"></div></div>
+   <div class="mlabel" style="margin-top:10px"><span>THRESHOLD + HYSTERESIS</span><span id="cross">CROSSINGS 0</span></div></div>
+  <canvas id="wave" width="900" height="150"></canvas></div>
+ <div id="hud"></div><canvas id="grain"></canvas><div id="vig"></div>
+ <input id="scrub" type="range" min="0" max="1000" value="0">
+</div>
+<script>
+const CONFIG = {
+  name:"NOU", kicker:"VOICE-REACTIVE PRESENCE", role:"Anchor · Nou Gen News",
+  states:{ idle:"assets/nou-idle-derived.png", speaking:"assets/nou-speaking.png" },
+  envelope:{ sampleRate:100, windowStartSec:2.0, amplitude:[0.0609, 0.0641, 0.0771, 0.0775, 0.0892, 0.0697, 0.2356, 0.7379, 0.7466, 0.6167, 0.5783, 0.5031, 0.4331, 0.3618, 0.2791, 0.2191, 0.1105, 0.0363, 0.0811, 0.1079, 0.091, 0.0951, 0.089, 0.0919, 0.0895, 0.0918, 0.1809, 0.3572, 0.3403, 0.4525, 0.3219, 0.3415, 0.2754, 0.27, 0.2659, 0.2503, 0.3276, 0.317, 0.2925, 0.286, 0.2314, 0.1805, 0.1524, 0.1337, 0.1248, 0.1189, 0.1307, 0.1344, 0.1408, 0.1569, 0.1331, 0.1108, 0.0751, 0.0586, 0.0637, 0.074, 0.1272, 0.239, 0.4379, 0.432, 0.3868, 0.3074, 0.2126, 0.2539, 0.1996, 0.2584, 0.2266, 0.3293, 0.3188, 0.3126, 0.3051, 0.3104, 0.2443, 0.09, 0.0285, 0.0408, 0.2119, 0.1413, 0.14, 0.1109, 0.0705, 0.0126, 0.0061, 0.0028, 0.0014, 0.0019, 0.0017, 0.173, 0.3274, 0.4886, 0.5524, 0.5947, 0.5532, 0.4391, 0.4791, 0.3402, 0.3991, 0.2927, 0.2621, 0.3157, 0.1384, 0.1004, 0.1174, 0.0388, 0.0558, 0.0386, 0.0394, 0.0364, 0.0192, 0.0127, 0.0079, 0.0025, 0.0013, 0.0011, 0.0019, 0.0029, 0.0062, 0.2707, 0.2208, 0.086, 0.076, 0.0727, 0.0863, 0.0717, 0.0538, 0.0366, 0.0399, 0.0282, 0.0191, 0.0147, 0.0063, 0.0031, 0.0017, 0.0009, 0.0006, 0.0004, 0.0005, 0.0004, 0.0003, 0.0003, 0.0003, 0.0003, 0.0004, 0.0002, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0001, 0.0001, 0.0003, 0.0045, 0.1829, 0.23, 0.2122, 0.1926, 0.2019, 0.1781, 0.4967, 0.8454, 0.7744, 0.6729, 0.5857, 0.5542, 0.5208, 0.4732, 0.3927, 0.3461, 0.2809, 0.1997, 0.0932, 0.0518, 0.0633, 0.0685, 0.0668, 0.068, 0.0611, 0.0676, 0.0847, 0.0849, 0.0894, 0.0861, 0.0553, 0.0866, 0.1447, 0.0517, 0.0026, 0.0033, 0.0151, 0.2891, 0.4445, 0.3637, 0.3579, 0.3411, 0.3232, 0.3214, 0.3612, 0.3441, 0.2929, 0.2642, 0.158, 0.1163, 0.0898, 0.077, 0.1123, 0.0867, 0.124, 0.1202, 0.152, 0.1504, 0.2141, 0.2822, 0.3414, 0.3348, 0.293, 0.3032, 0.2533, 0.278, 0.2755, 0.2561, 0.3083, 0.3075, 0.2729, 0.3008, 0.3932, 0.6099, 0.6333, 0.498, 0.4128, 0.4129, 0.3562, 0.332, 0.3969, 0.3659, 0.4114, 0.3886, 0.4151, 0.3877, 0.4152, 0.3489, 0.2573, 0.1502, 0.1413, 0.1115, 0.0844, 0.0563, 0.3936, 0.5529, 0.8033, 0.4846, 0.4848, 0.4418, 0.3281, 0.3424, 0.3187, 0.2968, 0.2765, 0.3094, 0.3059, 0.2984, 0.2687, 0.187, 0.2386, 0.242, 0.2593, 0.242, 0.2229, 0.264, 0.2818, 0.2803, 0.2744, 0.3039, 0.3069, 0.2868, 0.3191, 0.3499, 0.2987, 0.3145, 0.2286, 0.2542, 0.1933, 0.234, 0.1805, 0.1924, 0.1441, 0.1467, 0.1718, 0.1226, 0.1231, 0.1289, 0.0885, 0.075, 0.0601, 0.0654, 0.0573, 0.0788, 0.0309, 0.045, 0.035, 0.0404, 0.0282, 0.0338, 0.0673, 0.0864, 0.1091, 0.0979, 0.1055, 0.1418, 0.1358, 0.1321, 0.1154, 0.0841, 0.0567, 0.0477, 0.0287, 0.0207, 0.0146, 0.0043, 0.0024, 0.0004, 0.0002, 0.0002, 0.0002, 0.0003, 0.0003, 0.0002, 0.0001, 0.0002, 0.0003, 0.0001, 0.0003, 0.0006, 0.0219, 0.0078, 0.0035, 0.0068, 0.0118, 0.0146, 0.0193, 0.028, 0.0275, 0.0396, 0.0351, 0.0442, 0.0314, 0.0373, 0.0332, 0.0398, 0.0538, 0.0437, 0.0394, 0.037, 0.0485, 0.0487, 0.0467, 0.0478, 0.0354, 0.0324, 0.031, 0.0356, 0.0334, 0.0404, 0.0363, 0.0313, 0.03, 0.0225, 0.0219, 0.0085, 0.0041, 0.0013, 0.0029, 0.0349, 0.2559, 0.0376, 0.1785, 0.2801, 0.3599, 0.2931, 0.5418, 0.5944, 0.5549, 0.6514, 0.7104, 0.7046, 0.6207, 0.4416, 0.3709, 0.3188, 0.292, 0.2547, 0.2566, 0.2514, 0.1967, 0.1621, 0.134, 0.0351, 0.0243, 0.0037, 0.0178, 0.0318, 0.0418, 0.0722, 0.0906, 0.0906, 0.0993, 0.1222, 0.0914, 0.4863, 0.7607, 0.7019, 0.4994, 0.4024, 0.3502, 0.386, 0.3063, 0.2466, 0.2606, 0.2658, 0.2896, 0.2529, 0.1859, 0.2916, 0.5092, 0.4781, 0.4423, 0.3638, 0.2975, 0.2765, 0.3031, 0.2814, 0.2743, 0.2298, 0.2387, 0.2845, 0.2896, 0.2899, 0.3421, 0.3225, 0.3903, 0.2856, 0.3381, 0.2456, 0.2956, 0.2472, 0.2341, 0.2382, 0.221, 0.2494, 0.2116, 0.2588, 0.2199, 0.2211, 0.0976, 0.0203, 0.0051, 0.0025, 0.0028, 0.0555, 0.0882, 0.0911, 0.0568, 0.0386, 0.0299, 0.0208, 0.02, 0.0166, 0.0084, 0.0369, 0.0037, 0.0013, 0.0009, 0.0019, 0.0053, 0.0619, 0.261, 0.2573, 0.2718, 0.3227, 0.2543, 0.2959, 0.2643, 0.2866, 0.293, 0.2865, 0.3113, 0.2882, 0.3424, 0.3314, 0.3709, 0.4093, 0.4349, 0.474, 0.4502, 0.4057, 0.4637, 0.4451, 0.3966, 0.3776, 0.3957, 0.1111, 0.1088, 0.302, 0.5431, 0.4607, 0.4651, 0.4518, 0.4188, 0.368, 0.3631, 0.323, 0.2429, 0.1896, 0.115, 0.0566, 0.0408, 0.0388, 0.041, 0.0377, 0.044, 0.0364, 0.0353, 0.039, 0.0284, 0.0239, 0.0188, 0.0133, 0.014, 0.0132, 0.0162, 0.0269, 0.1034, 0.5299, 0.4023, 0.4465, 0.4308, 0.4462, 0.4495, 0.3582, 0.4254, 0.3133, 0.3641, 0.3082, 0.2646, 0.2733, 0.1945, 0.2684, 0.2243, 0.3164, 0.2443, 0.3077, 0.2591, 0.2768, 0.1858, 0.2147, 0.2814, 0.2574, 0.2139, 0.2793, 0.2212, 0.2565, 0.2297, 0.2359, 0.2869, 0.2287, 0.2421, 0.2414, 0.1654, 0.1247, 0.1197, 0.1103, 0.0288, 0.034, 0.0956, 0.0187, 0.1636, 0.0892, 0.2173, 0.2202, 0.1003, 0.1875, 0.0778, 0.1145, 0.0746, 0.0228, 0.0991, 0.0288, 0.0416, 0.0586, 0.0365, 0.0418, 0.0276, 0.0219, 0.0077, 0.0047, 0.0014, 0.0007, 0.0007, 0.0004, 0.0002, 0.0002, 0.0003, 0.0002, 0.0003, 0.0002, 0.0002, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0006, 0.0027, 0.0063, 0.0957, 0.2336, 0.1961, 0.2729, 0.3448, 0.4587, 0.607, 0.5051, 0.3798, 0.4304, 0.3085, 0.2457, 0.1518, 0.0722, 0.0971, 0.0578, 0.0117, 0.0053, 0.0033, 0.0415, 0.0909, 0.0914, 0.1118, 0.0998, 0.1307, 0.1132, 0.1355, 0.105, 0.1248, 0.1044, 0.1143, 0.1254, 0.1517, 0.1898, 0.2742, 0.378, 0.4963, 0.5473, 0.5311, 0.5185, 0.4618, 0.4764, 0.458, 0.5315, 0.5118, 0.5103, 0.4556, 0.3998, 0.3518, 0.325, 0.3683, 0.3562, 0.3476, 0.3289, 0.3501, 0.1695, 0.3853, 0.0254, 0.0091, 0.3086, 0.2879, 0.3917, 0.2843, 0.2803, 0.3237, 0.2955, 0.3011, 0.3641, 0.3161, 0.3235, 0.383, 0.3356, 0.3228, 0.3594, 0.3424, 0.3463, 0.3657, 0.3261, 0.1966, 0.019, 0.0016, 0.0009, 0.0004, 0.0013, 0.0021, 0.0405, 0.0275, 0.0132, 0.014, 0.0092, 0.0136, 0.0121, 0.0128, 0.0066, 0.0543, 0.0061, 0.0013, 0.0008, 0.0011, 0.002, 0.0059, 0.0251, 0.082, 0.1038, 0.0908, 0.2476, 0.5292, 0.4638, 0.5244, 0.4335, 0.3233, 0.2924, 0.154, 0.1131, 0.0988, 0.0476, 0.0301, 0.0464, 0.024, 0.0332, 0.0309, 0.0317, 0.0332, 0.0258, 0.0346, 0.0402, 0.0386, 0.044, 0.0371, 0.0381, 0.0369, 0.0396, 0.0869, 0.4815, 0.6189, 0.6297, 0.6215, 0.5956, 0.5452, 0.4823, 0.4408, 0.4192, 0.4067, 0.4026, 0.4244, 0.4484, 0.4203, 0.4192, 0.436, 0.4345, 0.3801, 0.3725, 0.3746, 0.3078, 0.1871, 0.0941, 0.0485, 0.0334, 0.0415, 0.0444, 0.0467, 0.0332, 0.0407, 0.0342, 0.0273, 0.0274, 0.0333, 0.0422, 0.5517, 0.5508, 0.4471, 0.4341, 0.3802, 0.3185, 0.3251, 0.2567, 0.2934, 0.296, 0.2281, 0.2843, 0.2259, 0.2956, 0.1863, 0.1335, 0.1762, 0.1619, 0.189, 0.1316, 0.1497, 0.1579, 0.1283, 0.1145, 0.0733, 0.0824, 0.0513, 0.0926, 0.146, 0.119, 0.0765, 0.1171, 0.0315, 0.0492, 0.0181, 0.0161, 0.037, 0.0121, 0.0135, 0.0412, 0.039, 0.0188, 0.0071, 0.0028, 0.0008, 0.0006, 0.0008, 0.0005, 0.0024, 0.0057, 0.0127, 0.0127, 0.0153, 0.0183, 0.0193, 0.0208, 0.022, 0.0265, 0.0227, 0.0222, 0.0256, 0.0238, 0.0236, 0.0213, 0.0179, 0.0205, 0.0168, 0.0125, 0.0147, 0.0127, 0.0132, 0.009, 0.003, 0.0015, 0.0072, 0.0021, 0.002, 0.0015, 0.0103, 0.2136, 0.5533, 0.6338, 0.6447, 0.608, 0.5861, 0.5486, 0.4954, 0.3605, 0.3466, 0.3122, 0.3152, 0.2207, 0.1012, 0.0562, 0.0872, 0.1125, 0.1198, 0.0929, 0.0697, 0.0388, 0.0106, 0.0129, 0.0856, 0.1007, 0.3658, 0.4752, 0.425, 0.2751, 0.0948, 0.0853, 0.0682, 0.0589, 0.1156, 0.1758, 0.3873, 0.5, 0.4884, 0.4753, 0.4309, 0.3734, 0.337, 0.3233, 0.3147, 0.3187, 0.3319, 0.3492, 0.3482, 0.3345, 0.3374, 0.3269, 0.3138, 0.3071, 0.2992, 0.2618, 0.3217, 0.3355, 0.3241, 0.2486, 0.1816, 0.2154, 0.2106, 0.2447, 0.2428, 0.2556, 0.2482, 0.222, 0.181, 0.1019, 0.0451, 0.0221, 0.0222, 0.0223, 0.0184, 0.0188, 0.0206, 0.0197, 0.0153, 0.0162, 0.0204, 0.0497, 0.3768, 0.791, 0.5944, 0.4265, 0.3642, 0.2954, 0.2941, 0.3263, 0.3526, 0.3584, 0.3156, 0.2867, 0.1836, 0.1171, 0.0868, 0.0771, 0.0861, 0.0892, 0.1052, 0.0759, 0.0888, 0.0131, 0.0076, 0.002, 0.0029, 0.0021, 0.0305, 0.1106, 0.3482, 0.513, 0.4571, 0.4247, 0.3827, 0.3315, 0.3504, 0.3371, 0.3136, 0.3112, 0.3343, 0.3422, 0.3081, 0.3417, 0.3237, 0.2912, 0.1802, 0.0614, 0.0066, 0.0031, 0.0021, 0.0014, 0.173, 0.1201, 0.0418, 0.0121, 0.0113, 0.0373, 0.0576, 0.0804, 0.0823, 0.0884, 0.0645, 0.0875, 0.1104, 0.188, 0.3334, 0.6019, 0.5489, 0.6852, 0.5687, 0.4556, 0.3635, 0.3509, 0.2894, 0.1877, 0.0453, 0.0082, 0.002, 0.0017, 0.012, 0.0282, 0.0531, 0.1157, 0.0909, 0.0968, 0.07, 0.0618, 0.3611, 0.4822, 0.4486, 0.4289, 0.4587, 0.3752, 0.3494, 0.4131, 0.3505, 0.286, 0.3194, 0.3512, 0.3576, 0.3214, 0.3799, 0.3691, 0.339, 0.3873, 0.3728, 0.2899, 0.1402, 0.0222, 0.0015, 0.0013, 0.0016, 0.002, 0.0878, 0.0124, 0.0065, 0.005, 0.0043, 0.0049, 0.0048, 0.0031, 0.0043, 0.009, 0.0828, 0.2016, 0.2064, 0.2394, 0.2576, 0.2417, 0.2432, 0.2695, 0.3796, 0.3814, 0.5032, 0.383, 0.3188, 0.3624, 0.312, 0.2409, 0.1488, 0.0886, 0.0868, 0.1115, 0.136, 0.1291, 0.1195, 0.1512, 0.1268, 0.0697, 0.2353, 0.3684, 0.3719, 0.2914, 0.2983, 0.3958, 0.4066, 0.3755, 0.3119, 0.3482, 0.3307, 0.2709, 0.1733, 0.1352, 0.1753, 0.1599, 0.1824, 0.3034, 0.3653, 0.3487, 0.3933, 0.3778, 0.3193, 0.2902, 0.3159, 0.2862, 0.2737, 0.3073, 0.3002, 0.2518, 0.3037, 0.2934, 0.2304, 0.2871, 0.2863, 0.2195, 0.2548, 0.2259, 0.1558, 0.1632, 0.1095, 0.0668, 0.0521, 0.0321, 0.0218, 0.0133, 0.009, 0.0106, 0.0101, 0.0085, 0.0085, 0.0092, 0.0092, 0.0105, 0.0789, 0.0594, 0.1716, 0.1975, 0.2711, 0.4139, 0.3655, 0.4659, 0.4358, 0.3838, 0.4505, 0.4043, 0.3488, 0.3923, 0.3584, 0.3128, 0.3505, 0.3113, 0.2883, 0.297, 0.2582, 0.3077, 0.3045, 0.2267, 0.1739, 0.0911, 0.1137, 0.096, 0.0854, 0.0779, 0.062, 0.0563, 0.0499, 0.0597, 0.0856, 0.0916, 0.108] },
+  threshold:0.16, hysteresis:0.05, attack:0.45, release:0.08,
+  bounce:0.045, crossfadeMs:90,
+  colors:{bg:"#050807",accent:"#22c55e",accent2:"#14532d",hot:"#FFB020",ink:"#F5F0FF",dim:"#8fa396"},
+  fonts:{display:"Unbounded",secondary:"Chakra Petch",mono:"JetBrains Mono"},
+  durationMs:12000, seed:20261214
+};
+window.__config = CONFIG;
+const q = new URLSearchParams(location.search);
+if (q.has("v")) document.body.className = "vert";
+if (q.has("clean")) document.getElementById("scrub").style.display = "none";
+const root = document.documentElement.style;
+for (const [k,v] of Object.entries(CONFIG.colors)) root.setProperty("--"+k, v);
+const $ = id => document.getElementById(id);
+$("kicker").textContent = CONFIG.kicker; $("name").textContent = CONFIG.name;
+$("role").textContent = CONFIG.role;
+$("imgIdle").src = CONFIG.states.idle; $("imgSpeak").src = CONFIG.states.speaking;
+$("thresh").style.left = (CONFIG.threshold*100)+"%";
+$("hud").innerHTML = ["01 ENVELOPE","02 HYSTERESIS","03 ATTACK/RELEASE","04 STATE SWAP","05 LEVEL METER"]
+  .map(s=>`<div class="chip"><b>${s.slice(0,2)}</b>${s.slice(2)}</div>`).join("");
+function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const easeOutExpo = x => x>=1?1:1-Math.pow(2,-10*x);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const amp = CONFIG.envelope.amplitude, sr = CONFIG.envelope.sampleRate;
+const level=[], speaking=[], crossAt=[]; let lv=0, st=false, nc=0;
+for (let i=0;i<amp.length;i++){
+  lv += (amp[i]-lv)*(amp[i]>lv?CONFIG.attack:CONFIG.release);
+  if(!st && lv>=CONFIG.threshold){st=true;nc++;}
+  else if(st && lv<CONFIG.threshold-CONFIG.hysteresis) st=false;
+  level.push(lv); speaking.push(st); crossAt.push(nc);
+}
+window.__crossings = nc;
+const wc=$("wave").getContext("2d");
+const waveStatic=document.createElement("canvas"); waveStatic.width=900; waveStatic.height=150;
+(function(){const c=waveStatic.getContext("2d"),W=900,H=150,n=amp.length,bw=W/n;
+  for(let i=0;i<n;i++){const h=Math.max(2,amp[i]*H*.92);
+    c.fillStyle=speaking[i]?CONFIG.colors.accent:"rgba(143,163,150,.45)";
+    c.fillRect(i*bw,(H-h)/2,Math.max(1,bw*.8),h);}
+  const y=H/2-CONFIG.threshold*H*.46;
+  c.strokeStyle=CONFIG.colors.hot;c.setLineDash([8,7]);c.lineWidth=2;
+  c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();})();
+function drawWave(t){wc.clearRect(0,0,900,150);wc.drawImage(waveStatic,0,0);
+  wc.fillStyle=CONFIG.colors.ink;wc.fillRect(t*900-2,0,4,150);}
+const gc=$("grain"), gx=gc.getContext("2d");
+const grainTiles=[];
+function drawGrain(frame){
+  const W=320,H=document.body.className==="vert"?568:180;
+  if(gc.width!==W){gc.width=W;gc.height=H;gc.style.width="100%";gc.style.height="100%";grainTiles.length=0;}
+  if(!grainTiles.length)for(let k=0;k<12;k++){
+    const img=gx.createImageData(W,H),rnd=mulberry32(CONFIG.seed+k);
+    for(let i=0;i<img.data.length;i+=4){const v=rnd()*255|0;
+      img.data[i]=v;img.data[i+1]=v;img.data[i+2]=v;img.data[i+3]=16;}
+    grainTiles.push(img);}
+  gx.putImageData(grainTiles[frame%12],0,0);
+}
+function setProgress(t){
+  t=clamp(t,0,1);
+  const dur=CONFIG.durationMs/1000, sec=t*dur;
+  const idx=clamp(Math.floor(sec*sr),0,amp.length-1);
+  const L=level[idx], sp=speaking[idx];
+  const back=clamp(Math.floor((sec-CONFIG.crossfadeMs/1000)*sr),0,amp.length-1);
+  const fade = speaking[back]===sp ? (sp?1:0)
+    : clamp((sec-back/sr)/(CONFIG.crossfadeMs/1000),0,1)*(sp?1:-1)+(sp?0:1);
+  $("imgSpeak").style.opacity=fade; $("imgIdle").style.opacity=1-fade*.92;
+  const enter=easeOutExpo(clamp(t/0.06,0,1));
+  const scale=(0.92+0.08*enter)*(1+CONFIG.bounce*L*(sp?1:0.25));
+  const bob=-14*L*(sp?1:0.2)+3*Math.sin(sec*1.7);
+  $("card").style.transform=`translateY(${bob+(1-enter)*70}px) scale(${scale}) rotateY(${(1-enter)*-14+2.2*Math.sin(sec*.6)}deg)`;
+  $("card").style.opacity=enter;
+  $("ring").style.transform=`rotate(${sec*14}deg) scale(${1+0.05*L})`;
+  $("ring").style.opacity=sp?0.95:0.35;
+  [["g1",-60,.30],["g2",-140,.075],["g3",-260,.019]].forEach(([id,inset,op])=>{
+    const el=$(id); el.style.inset=inset+"px";
+    el.style.opacity=op*(0.35+1.5*L)*(sp?1:0.4);});
+  $("stateTxt").textContent=sp?"SPEAKING":"IDLE";
+  $("state").style.color=sp?CONFIG.colors.hot:CONFIG.colors.accent;
+  $("state").style.borderColor=sp?CONFIG.colors.hot:CONFIG.colors.accent;
+  $("dot").style.background=sp?CONFIG.colors.hot:CONFIG.colors.accent;
+  $("dot").style.transform=`scale(${1+0.9*L})`;
+  $("level").style.width=(L*100)+"%";
+  $("db").textContent=L>0.001?(20*Math.log10(L)).toFixed(1)+" dB":"-inf dB";
+  $("cross").textContent="CROSSINGS "+crossAt[idx]+" / "+nc;
+  $("clock").textContent="T+"+sec.toFixed(2)+"s";
+  drawWave(t); drawGrain(Math.floor(t*24*dur));
+  $("scrub").value=Math.round(t*1000);
+}
+window.__setProgress=setProgress;
+$("scrub").addEventListener("input",e=>setProgress(e.target.value/1000));
+setProgress(q.has("t")?parseFloat(q.get("t")):0);
+</script></body></html>

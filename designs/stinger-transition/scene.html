@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Stinger Transition — native instrument</title>
+<style>
+@font-face{font-family:'Unbounded';src:url('fonts/Unbounded.ttf') format('truetype');font-weight:100 900}
+@font-face{font-family:'Chakra Petch';src:url('fonts/ChakraPetch-Bold.ttf') format('truetype');font-weight:700}
+@font-face{font-family:'Chakra Petch';src:url('fonts/ChakraPetch-SemiBold.ttf') format('truetype');font-weight:600}
+@font-face{font-family:'JetBrains Mono';src:url('fonts/JetBrainsMono.ttf') format('truetype');font-weight:100 800}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#07090b}
+#stage{position:relative;width:100vw;height:100vh;overflow:hidden;background:#07090b;font-family:'Chakra Petch',sans-serif}
+.scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vmin}
+.scene .kicker{font-family:'JetBrains Mono',monospace;letter-spacing:.45em;font-size:2vmin;text-transform:uppercase}
+.scene .title{font-family:'Unbounded',sans-serif;font-weight:800;font-size:11vmin;line-height:1.02;text-align:center;text-transform:uppercase}
+.scene .sub{font-size:2.6vmin;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#cfe3d8}
+#sceneA{background:radial-gradient(120% 90% at 50% 38%,#0d2b1c 0%,#07140d 58%,#050a07 100%)}
+#sceneA .kicker{color:#3ddc84}#sceneA .title{color:#eafff2}
+#sceneB{background:radial-gradient(120% 90% at 50% 38%,#2b2108 0%,#171106 58%,#0a0803 100%)}
+#sceneB .kicker{color:#f5c542}#sceneB .title{color:#fff6dd}
+#shards{position:absolute;inset:0;width:100%;height:100%}
+#logoMatte{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6vmin;pointer-events:none}
+#logoMatte .mark{font-family:'Unbounded',sans-serif;font-weight:900;font-size:9.5vmin;color:#f3eaff;text-align:center;line-height:1.04;text-transform:uppercase;text-shadow:0 0 4vmin rgba(150,90,255,.85)}
+#logoMatte .tag{font-family:'JetBrains Mono',monospace;letter-spacing:.3em;font-size:1.6vmin;color:#c9a7ff;white-space:nowrap;text-transform:uppercase}
+#hud{position:absolute;left:0;right:0;bottom:0;padding:2vmin 3vmin 2.4vmin;background:linear-gradient(transparent,rgba(4,6,8,.88) 34%);color:#d7e6dc;font-family:'JetBrains Mono',monospace}
+#hudTop{display:flex;justify-content:space-between;align-items:flex-end;gap:3vmin;margin-bottom:1.2vmin}
+#hudLabel{font-size:1.9vmin;letter-spacing:.32em;color:#9fb8a9;text-transform:uppercase}
+#hudLabel b{color:#fff}
+#readout{font-size:1.9vmin;text-align:right;line-height:1.55;color:#b9cec1}
+#readout b{color:#f5c542}
+#duckWrap{width:34vmin;height:7vmin}
+#duck{width:100%;height:100%}
+#track{position:relative;height:1.1vmin;background:#1c2620;border-radius:.55vmin}
+#playhead{position:absolute;top:-.7vmin;width:.45vmin;height:2.5vmin;background:#fff;border-radius:.2vmin}
+#tpMarker{position:absolute;top:-1.5vmin;width:.45vmin;height:4.1vmin;background:#b388ff;border-radius:.2vmin;box-shadow:0 0 1.4vmin rgba(179,136,255,.9)}
+#tpLabel{position:absolute;top:-4.6vmin;transform:translateX(-50%);font-size:1.7vmin;color:#c9a7ff;letter-spacing:.18em;white-space:nowrap}
+#scrub{position:absolute;left:3vmin;right:3vmin;bottom:.6vmin;width:calc(100% - 6vmin);opacity:0;height:2vmin;cursor:pointer}
+body.vertical .scene .title{font-size:10.5vmin}
+body.vertical #logoMatte .mark{font-size:10vmin}
+body.vertical #duckWrap{width:44vmin}
+</style></head><body>
+<div id="stage">
+  <div class="scene" id="sceneA">
+    <div class="kicker" id="aKicker"></div><div class="title" id="aTitle"></div><div class="sub" id="aSub"></div>
+  </div>
+  <div class="scene" id="sceneB">
+    <div class="kicker" id="bKicker"></div><div class="title" id="bTitle"></div><div class="sub" id="bSub"></div>
+  </div>
+  <canvas id="shards"></canvas>
+  <div id="logoMatte"><div class="mark" id="logoMark"></div><div class="tag" id="logoTag"></div></div>
+  <div id="hud">
+    <div id="hudTop">
+      <div id="hudLabel"></div>
+      <div id="duckWrap"><canvas id="duck"></canvas></div>
+      <div id="readout"></div>
+    </div>
+    <div id="track"><div id="tpMarker"></div><div id="tpLabel"></div><div id="playhead"></div></div>
+  </div>
+  <input id="scrub" type="range" min="0" max="1000" value="0">
+</div>
+<script>
+/* Stinger Transition — clean-room native instrument.
+   Donor pattern (OBS stinger): one-shot overlay video, a declared
+   transition point where the frame is fully covered and the cut
+   happens underneath, track-matte alpha shaping the wipe, program
+   audio ducked under the stinger. Native form: the stinger is a
+   pure function of t; transitionPointMs is data; the matte is
+   generated shards (or logo), never a video file. */
+const CONFIG = {
+  durationMs: 8000,
+  transitionPointMs: 4000,
+  stingerInMs: 1400,
+  stingerOutMs: 1400,
+  matteShape: "shards",
+  shardCount: 150,
+  seed: 1402,
+  duckDepthDb: -14,
+  duckRampMs: 450,
+  monitor: "duck-curve",
+  sceneA: { kicker: "Scene A · Studio", title: "Before\nthe Cut", sub: "Program out — live" },
+  sceneB: { kicker: "Scene B · Field", title: "After\nthe Cut", sub: "Program out — live" },
+  logo: { mark: "Nou Gen\nNews", tag: "Exploding the news with shards" },
+  colors: { green: "#3ddc84", gold: "#f5c542", shard: "#8b5cf6", shardHi: "#c9a7ff", obsidian: "#07090b" },
+  fonts: { display: "Unbounded", secondary: "Chakra Petch", mono: "JetBrains Mono" }
+};
+window.__config = CONFIG;
+
+const q = new URLSearchParams(location.search);
+if (q.get("v") === "vertical") document.body.classList.add("vertical");
+const $ = id => document.getElementById(id);
+const clamp01 = x => Math.min(1, Math.max(0, x));
+const easeOutExpo = x => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
+const easeInCubic = x => x * x * x;
+const smooth = x => { x = clamp01(x); return x * x * (3 - 2 * x); };
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rnd = mulberry32(CONFIG.seed);
+const SHARDS = Array.from({length: CONFIG.shardCount}, () => ({
+  ang: rnd() * Math.PI * 2,
+  dist: 0.12 + rnd() * 0.95,
+  size: 0.025 + rnd() * 0.075,
+  rot: rnd() * Math.PI * 2,
+  spin: (rnd() - 0.5) * 2.4,
+  lag: rnd() * 0.45,
+  hue: rnd()
+}));
+
+$("aKicker").textContent = CONFIG.sceneA.kicker;
+$("aTitle").innerHTML = CONFIG.sceneA.title.replace(/\n/g, "<br>");
+$("aSub").textContent = CONFIG.sceneA.sub;
+$("bKicker").textContent = CONFIG.sceneB.kicker;
+$("bTitle").innerHTML = CONFIG.sceneB.title.replace(/\n/g, "<br>");
+$("bSub").textContent = CONFIG.sceneB.sub;
+$("logoMark").innerHTML = CONFIG.logo.mark.replace(/\n/g, "<br>");
+$("logoTag").textContent = CONFIG.logo.tag;
+$("hudLabel").innerHTML = "<b>STINGER</b> · matte " + CONFIG.matteShape +
+  " · duck " + CONFIG.duckDepthDb + "dB";
+$("tpLabel").textContent = "TRANSITION POINT " + CONFIG.transitionPointMs + "ms";
+$("tpMarker").style.left = "calc(" + (CONFIG.transitionPointMs / CONFIG.durationMs * 100) + "% - .22vmin)";
+$("tpLabel").style.left = (CONFIG.transitionPointMs / CONFIG.durationMs * 100) + "%";
+
+function coverage(ms){
+  const tp = CONFIG.transitionPointMs;
+  if (ms < tp - CONFIG.stingerInMs || ms > tp + CONFIG.stingerOutMs) return 0;
+  if (ms <= tp) return Math.pow((ms - (tp - CONFIG.stingerInMs)) / CONFIG.stingerInMs, 1.8);
+  return Math.pow(1 - (ms - tp) / CONFIG.stingerOutMs, 1.25);
+}
+function duckDb(ms){
+  const tp = CONFIG.transitionPointMs, r = CONFIG.duckRampMs;
+  const down = smooth((ms - (tp - CONFIG.stingerInMs)) / r);
+  const up = smooth((ms - (tp + CONFIG.stingerOutMs - r)) / r);
+  return CONFIG.duckDepthDb * down * (1 - up);
+}
+
+const cv = $("shards"), ctx = cv.getContext("2d");
+const duckCv = $("duck"), dctx = duckCv.getContext("2d");
+function fit(){
+  cv.width = innerWidth; cv.height = innerHeight;
+  const r = duckCv.getBoundingClientRect();
+  duckCv.width = Math.max(2, r.width); duckCv.height = Math.max(2, r.height);
+}
+addEventListener("resize", () => { fit(); render(lastT); });
+
+function drawShards(cov){
+  const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2;
+  const diag = Math.hypot(W, H) / 2, minD = Math.min(W, H);
+  ctx.clearRect(0, 0, W, H);
+  if (cov <= 0) return;
+  ctx.fillStyle = CONFIG.colors.obsidian;
+  ctx.globalAlpha = smooth((cov - 0.72) / 0.28);
+  ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = 1;
+  for (const s of SHARDS){
+    const local = clamp01((cov - s.lag * 0.55) / (1 - s.lag * 0.55));
+    if (local <= 0) continue;
+    const e = easeOutExpo(local);
+    const d = s.dist * diag * e;
+    const x = cx + Math.cos(s.ang) * d, y = cy + Math.sin(s.ang) * d;
+    const r = s.size * minD * (0.35 + 0.85 * e);
+    const rot = s.rot + s.spin * e;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    ctx.beginPath();
+    ctx.moveTo(r, 0); ctx.lineTo(-r * 0.72, r * 0.46); ctx.lineTo(-r * 0.34, -r * 0.58);
+    ctx.closePath();
+    ctx.fillStyle = s.hue > 0.78 ? CONFIG.colors.shardHi
+      : s.hue > 0.45 ? CONFIG.colors.shard : "#5b21b6";
+    ctx.globalAlpha = 0.35 + 0.65 * e;
+    ctx.fill();
+    ctx.globalAlpha = 0.9 * e;
+    ctx.strokeStyle = s.hue > 0.6 ? CONFIG.colors.gold : CONFIG.colors.green;
+    ctx.lineWidth = Math.max(1, minD * 0.0016);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawDuck(ms){
+  const W = duckCv.width, H = duckCv.height;
+  dctx.clearRect(0, 0, W, H);
+  dctx.strokeStyle = "rgba(159,184,169,.4)"; dctx.lineWidth = 1;
+  dctx.beginPath(); dctx.moveTo(0, 3); dctx.lineTo(W, 3); dctx.stroke();
+  dctx.beginPath();
+  for (let i = 0; i <= 80; i++){
+    const m = CONFIG.durationMs * i / 80;
+    const y = 3 + (H - 8) * (duckDb(m) / CONFIG.duckDepthDb);
+    i === 0 ? dctx.moveTo(0, y) : dctx.lineTo(W * i / 80, y);
+  }
+  dctx.strokeStyle = CONFIG.colors.gold; dctx.lineWidth = 2; dctx.stroke();
+  const px = W * ms / CONFIG.durationMs;
+  dctx.strokeStyle = "#fff"; dctx.lineWidth = 1.5;
+  dctx.beginPath(); dctx.moveTo(px, 0); dctx.lineTo(px, H); dctx.stroke();
+  dctx.fillStyle = "#9fb8a9";
+  dctx.font = "600 " + Math.max(10, H * 0.2) + "px 'JetBrains Mono', monospace";
+  dctx.fillText("DUCK " + CONFIG.duckDepthDb + "dB", 4, H - 4);
+}
+
+let lastT = 0;
+function render(t){
+  lastT = clamp01(t);
+  const ms = lastT * CONFIG.durationMs;
+  const tp = CONFIG.transitionPointMs;
+  const cov = coverage(ms);
+  $("sceneA").style.display = ms < tp ? "flex" : "none";
+  $("sceneB").style.display = ms < tp ? "none" : "flex";
+  drawShards(cov);
+  const logoOn = CONFIG.matteShape === "logo" ? smooth((cov - 0.55) / 0.45)
+    : smooth((cov - 0.86) / 0.14);
+  const lm = $("logoMatte");
+  lm.style.opacity = logoOn;
+  lm.style.transform = "scale(" + (0.82 + 0.18 * easeOutExpo(logoOn)) + ")";
+  const phase = ms < tp - CONFIG.stingerInMs ? "SCENE A"
+    : ms < tp ? "STINGER IN"
+    : ms === tp ? "CUT"
+    : ms <= tp + CONFIG.stingerOutMs ? "STINGER OUT" : "SCENE B";
+  $("readout").innerHTML =
+    "t <b>" + Math.round(ms) + "ms</b> · " + phase + "<br>" +
+    "cover <b>" + Math.round(cov * 100) + "%</b> · duck <b>" +
+    duckDb(ms).toFixed(1) + "dB</b>";
+  $("playhead").style.left = "calc(" + (lastT * 100) + "% - .22vmin)";
+  drawDuck(ms);
+  const scrub = $("scrub");
+  if (document.activeElement !== scrub) scrub.value = Math.round(lastT * 1000);
+}
+window.__setProgress = render;
+fit();
+render(clamp01(parseFloat(q.get("t") || "0")));
+if (!q.has("clean")) {
+  $("scrub").style.opacity = ".55";
+  $("scrub").addEventListener("input", e => render(e.target.value / 1000));
+  let start = null;
+  const loop = ts => { if (start === null) start = ts;
+    render(((ts - start) % CONFIG.durationMs) / CONFIG.durationMs);
+    requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+</script></body></html>
