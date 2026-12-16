@@ -6,7 +6,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
-const CHROME = process.env.CHROME || "/home/hatch/workspace/nougen-news/remotion/node_modules/.remotion/chrome-headless-shell/158.0.8127.2-remotion-v3/linux64/chrome-headless-shell-linux64/chrome-headless-shell";
+const CHROME_CANDIDATES = [process.env.CHROME, "/home/hatch/workspace/nougen-news/remotion/node_modules/.remotion/chrome-headless-shell/158.0.8127.2-remotion-v3/linux64/chrome-headless-shell-linux64/chrome-headless-shell"].filter(Boolean);
+const CHROME = CHROME_CANDIDATES.find(p => existsSync(p)) || process.env.CHROME || "google-chrome";
 const PORT = 9341;
 const force = process.argv.includes("--force");
 const stillsOnly = process.argv.includes("--stills-only");
