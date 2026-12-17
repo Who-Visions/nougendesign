@@ -119,11 +119,36 @@ def beats(p, pal, force):
         "-c", "copy", "-movflags", "+faststart", str(final)], check=True)
     print("wrote", final)
 
+def video_frame_problem(path, expected):
+    try:
+        if not path.is_file() or path.stat().st_size == 0:
+            return f"{path.name}: missing or empty MP4"
+        result = subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_frames",
+             "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", str(path)],
+            capture_output=True, text=True, timeout=30, check=True,
+        )
+        if result.stderr.strip():
+            return f"{path.name}: ffprobe reported decoding errors"
+        count = int(result.stdout.strip())
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        return f"{path.name}: cannot verify video frames ({type(exc).__name__})"
+    if count != expected:
+        return f"{path.name}: {count} video frames, want {expected}"
+    return None
+
+
 def verify(p, pal):
-    """Independent check of beat clips: frame counts, non-blank, motion between frames, tiling."""
+    """Check source PNGs and frame counts of the encoded beat and final MP4s."""
     qs = "?clean&t=0"; b, pg = open_page(p, qs); ranges = beat_ranges(pg); b.close()
     base = OUT / "beats" / (pal or "default"); bad = []
+    final_stem = "scene"
+    final = OUT / (f"{final_stem}.{pal}.mp4" if pal else f"{final_stem}.mp4")
+    if problem := video_frame_problem(final, N):
+        bad.append(problem)
     for bid, a, z in ranges:
+        if problem := video_frame_problem(base / f"beat_{bid}.mp4", z - a):
+            bad.append(problem)
         fs = sorted((base / bid).glob("f_*.png"))
         if len(fs) != z - a: bad.append(f"{bid}: {len(fs)} frames, want {z-a}")
         sizes = [f.stat().st_size for f in fs]
