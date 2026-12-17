@@ -45,7 +45,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function wsUrl() {
   for (let i = 0; i < 60; i++) {
     try {
-      const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
+      const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`, { signal: AbortSignal.timeout(1000) })).json();
       const page = list.find(t => t.type === "page");
       if (page) return page.webSocketDebuggerUrl;
     } catch {}
@@ -54,29 +54,36 @@ async function wsUrl() {
   throw new Error("chrome debugging endpoint never came up");
 }
 
-const ws = new WebSocket(await wsUrl());
-await new Promise(r => ws.addEventListener("open", r, { once: true }));
-let id = 0; const pending = new Map(); const jsErrors = [];
-ws.addEventListener("message", ev => {
-  const m = JSON.parse(ev.data);
-  if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
-  if (m.method === "Runtime.exceptionThrown")
-    jsErrors.push(m.params.exceptionDetails?.exception?.description || "exception");
-  if (m.method === "Log.entryAdded" && m.params.entry.level === "error")
-    jsErrors.push(m.params.entry.text);
-});
-const send = (method, params = {}) => new Promise(res => {
-  const i = ++id; pending.set(i, res);
-  ws.send(JSON.stringify({ id: i, method, params }));
-});
-const evaluate = async expr => {
-  const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
-  if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails));
-  return r.result?.result?.value;
-};
-function shutdown(code) { try { ws.close(); } catch {} chrome.kill(); process.exit(code); }
+let ws;
+function shutdown(code) { try { ws?.close(); } catch {} chrome.kill(); process.exit(code); }
 
 try {
+  ws = new WebSocket(await wsUrl());
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("chrome WebSocket open timed out")), 5000);
+    ws.addEventListener("open", () => { clearTimeout(timer); resolve(); }, { once: true });
+    ws.addEventListener("error", () => {
+      clearTimeout(timer); reject(new Error("chrome WebSocket failed to open"));
+    }, { once: true });
+  });
+  let id = 0; const pending = new Map(); const jsErrors = [];
+  ws.addEventListener("message", ev => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+    if (m.method === "Runtime.exceptionThrown")
+      jsErrors.push(m.params.exceptionDetails?.exception?.description || "exception");
+    if (m.method === "Log.entryAdded" && m.params.entry.level === "error")
+      jsErrors.push(m.params.entry.text);
+  });
+  const send = (method, params = {}) => new Promise(res => {
+    const i = ++id; pending.set(i, res);
+    ws.send(JSON.stringify({ id: i, method, params }));
+  });
+  const evaluate = async expr => {
+    const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
+    if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails));
+    return r.result?.result?.value;
+  };
   await send("Page.enable"); await send("Runtime.enable"); await send("Log.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await send("Page.navigate", { url: pathToFileURL(join(here, scene)).href + "?clean&t=0" });
