@@ -1,14 +1,15 @@
 import React, { useEffect, useId, useState } from "react";
 
 // NouGen Enterprise Cache Savings — React component
-// Measured 2026-12-18 (Tracker, ~44h): 1.387B tokens, $359.38 actual,
-// $1,999.92 cache-saved of $2,359.30 gross = 84.8%. Billed/estimated never mixed.
+// Tracker ~44h to 2026-12-18: 1.387B tokens. Blended $359.38 =
+// $220.30 billed + $139.08 estimated. Versus a $2,359.30 uncached
+// counterfactual baseline, estimated API cost reduction is $1,999.92 (84.8%).
 const LEDGER = {
   turns: 1828,
   tokens: "1.387B",
-  actual: 359.38,
-  billedApprox: 220,
-  estimatedApprox: 139,
+  blended: 359.38,
+  billed: 220.30,
+  estimated: 139.08,
   gross: 2359.3,
   saved: 1999.92,
   pct: 84.8,
@@ -39,12 +40,6 @@ const USD_EXACT = new Intl.NumberFormat("en-US", {
   currency: "USD",
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
-});
-
-const USD_WHOLE = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
 });
 
 const INT_FMT = new Intl.NumberFormat("en-US");
@@ -96,11 +91,11 @@ export function Hero() {
         <br />
         The meter is why.
       </h1>
-      <div className="ng-big" aria-label={`${LEDGER.pct}% of the bill saved by cache`}>
+      <div className="ng-big" aria-label={`${LEDGER.pct}% estimated API cost reduction versus an uncached baseline`}>
         {pct.toFixed(1)}%
       </div>
       <p className="ng-lead">
-        of the bill, saved by cache — measured on production traffic, not projected.
+        estimated API cost reduction versus an uncached baseline — blended billed + estimated, not a billed saving.
       </p>
     </section>
   );
@@ -123,21 +118,20 @@ export function Ledger() {
           </dd>
         </div>
         <div>
-          <dt>Actual spend</dt>
+          <dt>Billed + estimated</dt>
           <dd>
-            {USD_EXACT.format(LEDGER.actual)}
+            {USD_EXACT.format(LEDGER.blended)}
             <span className="ng-sub">
-              ~{USD_WHOLE.format(LEDGER.billedApprox)} billed / ~
-              {USD_WHOLE.format(LEDGER.estimatedApprox)} estimated (rounded, never mixed)
+              {USD_EXACT.format(LEDGER.billed)} billed / {USD_EXACT.format(LEDGER.estimated)} estimated
             </span>
           </dd>
         </div>
         <div>
-          <dt>Gross without cache</dt>
+          <dt>Uncached baseline (counterfactual)</dt>
           <dd>{USD_EXACT.format(LEDGER.gross)}</dd>
         </div>
         <div className="ng-highlight">
-          <dt>Cache saved</dt>
+          <dt>Estimated reduction</dt>
           <dd>
             {USD_EXACT.format(LEDGER.saved)}
             <span className="ng-sub">{LEDGER.pct.toFixed(1)}% reduction</span>
@@ -306,8 +300,9 @@ export function DesignedFirst() {
         <div className="ng-note ng-note-meas">
           <p className="ng-note-label">Measured · Dec 18, 2026 fleet tracker</p>
           <p>
-            98% fewer context tokens is not the same claim as 84.8% of the bill
-            saved. Both numbers stay separated by provenance.
+            98% fewer context tokens is not the same claim as an estimated 84.8%
+            API cost reduction versus an uncached baseline. Both numbers stay
+            separated by provenance.
           </p>
         </div>
       </div>
@@ -579,7 +574,7 @@ export default function SavingsPage() {
         <Calculator />
         <DesignedFirst />
         <footer className="ng-footer">
-          Sell the 85% of the bill they stop paying. · nougenai.com
+          Sell the estimated 85% API cost reduction versus uncached. · nougenai.com
         </footer>
       </div>
     </main>
