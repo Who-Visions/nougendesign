@@ -1,0 +1,32 @@
+:root {
+  --accent: #00FF87;
+  --accent-dim: #10B981;
+  --bg: #010D09;
+  --clip: 22px;
+  --col: 900px;
+  --control-ink: #022C22;
+  --danger: #ff5a6e;
+  --emerald-body: linear-gradient(180deg,#097A58 0%,#055E44 48%,#022E22 100%);
+  --emerald-gloss: linear-gradient(180deg,rgba(0,255,135,.34) 0%,rgba(16,185,129,.12) 44%,rgba(2,44,34,0) 46%);
+  --focus: #00FF87;
+  --gold: #D4AF37;
+  --gold-dark: #8A6623;
+  --gold-light: #FFF3B0;
+  --gold-metal: linear-gradient(125deg,#7B5819 0%,#D4AF37 32%,#FFF3B0 52%,#C59B27 76%,#6E4D12 100%);
+  --gold-mid: #C59B27;
+  --gutter: 40px;
+  --ink-emerald: #046C4E;
+  --ink-muted: #3B4D46;
+  --ink-obsidian: #111C18;
+  --line: #D4AF37;
+  --margin: 40px;
+  --muted: #10B981;
+  --panel: #055E44;
+  --panel-2: #097A58;
+  --panel-deep: #022E22;
+  --plate: #FFFFFF;
+  --plate-2: #E8EFEA;
+  --rail: 2px;
+  --seam: 55px;
+  --text: #F4FFF9;
+}
