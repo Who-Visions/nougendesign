@@ -1,0 +1,26 @@
+{
+  "description": "NouGen//Stream emerald broadcast overlay: emerald clipped panels, neon green top edge, brushed gold rail, pearl lower third.",
+  "dialect": "nougendesigns/v0",
+  "entry": {
+    "prose": "DESIGN.md",
+    "tokens": "tokens.css"
+  },
+  "name": "nougenstream-emerald-broadcast",
+  "provenance": [
+    {
+      "kind": "observed",
+      "note": "Tokens read from the live overlay CSS and the Antigravity design sheets.",
+      "source": "Who-Visions/NouGenStream tools/ngs_feed.py (overlay themes, commits 60457a3, 7c2bba8) + Antigravity twitch-emerald-gold-overlay.html / twitch-cyan-gold-v2-pro.html"
+    }
+  ],
+  "schemaVersion": "od-design-system-project/v1",
+  "sourceDigest": "2573f16d504176385834665d27722c86357ace400260c9f0a913338e713f8bb9",
+  "surfaces": {
+    "ground": "--bg",
+    "ink": "--text"
+  },
+  "themes": [
+    "dark"
+  ],
+  "version": "1.0.0"
+}
