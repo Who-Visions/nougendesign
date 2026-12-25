@@ -1,0 +1,67 @@
+/* NouGen Enterprise Cache Savings — companion stylesheet */
+:root {
+  --ng-bg: #050807;
+  --ng-panel: #0b100d;
+  --ng-green: #39ff6a;
+  --ng-green-dim: #1d7a3a;
+  --ng-text: #e8f5ec;
+  --ng-muted: #9db8a6;
+  --ng-border: #1e3325;
+}
+main {
+  background: var(--ng-bg);
+  color: var(--ng-text);
+  font-family: "Inter", system-ui, sans-serif;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 48px 24px 64px;
+  box-sizing: border-box;
+}
+section { margin-bottom: 56px; }
+h1 { font-size: clamp(2rem, 6vw, 3.5rem); line-height: 1.05; margin: 12px 0; }
+h2 { font-size: 1.4rem; color: var(--ng-green); }
+.hero { text-align: left; padding: 32px 0 8px; }
+.kicker {
+  letter-spacing: 0.28em;
+  font-size: 0.75rem;
+  color: var(--ng-green);
+  text-transform: uppercase;
+}
+.big {
+  font-size: clamp(4rem, 14vw, 8rem);
+  font-weight: 800;
+  color: var(--ng-green);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 24px; }
+dt { color: var(--ng-muted); }
+dd { margin: 0; font-variant-numeric: tabular-nums; }
+.lane {
+  display: grid;
+  grid-template-columns: 160px 1fr 64px;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+.bar {
+  height: 12px;
+  background: var(--ng-panel);
+  border: 1px solid var(--ng-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--ng-green-dim), var(--ng-green));
+  border-radius: 6px;
+  transition: width 600ms ease;
+}
+label { display: block; margin: 16px 0 6px; color: var(--ng-muted); }
+select, input[type="range"] { width: 100%; max-width: 420px; }
+input[type="range"] { accent-color: var(--ng-green); }
+output { font-variant-numeric: tabular-nums; color: var(--ng-green); margin-left: 12px; }
+footer { color: var(--ng-muted); border-top: 1px solid var(--ng-border); padding-top: 24px; }
+@media (prefers-reduced-motion: reduce) {
+  .bar-fill { transition: none; }
+}
